@@ -286,9 +286,10 @@ const NewLoan = () => {
   }
 
   // Existing customer: a customer with the same mobile or Aadhaar number is
-  // looked up (new applications only). Staff must choose: Start a Re-Loan for
-  // them, or continue as a different, new customer. Next waits for that
-  // choice; the server refuses a silent duplicate too.
+  // looked up (new applications only). A registered mobile number allows only
+  // a Re-Loan for its customer (or another number). For an Aadhaar match staff
+  // choose: Re-Loan, or continue as a different, new customer. Next waits; the
+  // server refuses these duplicates too.
   const [existingCustomer, setExistingCustomer] = useState(null)
   const [existingCustomerAlert, setExistingCustomerAlert] = useState(false)
   const lookupExistingCustomer = async (customer = form.customer) => {
@@ -311,10 +312,11 @@ const NewLoan = () => {
       return null // the server checks again on submit
     }
   }
-  const confirmedNew = (found) => Boolean(found && form.customer.confirmedNewCustomer === found.customerId)
+  const confirmedNew = (found) =>
+    Boolean(found && found.matchedBy !== 'mobile' && form.customer.confirmedNewCustomer === found.customerId)
 
   const confirmNewCustomer = () => {
-    if (!existingCustomer) return
+    if (!existingCustomer || existingCustomer.matchedBy === 'mobile') return
     update('customer')('confirmedNewCustomer', existingCustomer.customerId)
     setExistingCustomerAlert(false)
   }
@@ -719,7 +721,12 @@ const NewLoan = () => {
         if (found && !confirmedNew(found)) {
           setExistingCustomerAlert(true)
           setStep(0)
-          alert(`${found.name || found.customerId} (${found.customerId}) is an existing customer. Start a Re-Loan for them, or confirm this is a new customer.`)
+          const who = `${found.name || found.customerId} (${found.customerId})`
+          alert(
+            found.matchedBy === 'mobile'
+              ? `This mobile number is already registered to ${who}. Start a Re-Loan for them, or enter a different mobile number.`
+              : `${who} is an existing customer. Start a Re-Loan for them, or confirm this is a new customer.`
+          )
           return
         }
       }
@@ -948,6 +955,10 @@ const NewLoan = () => {
                 }
                 // A different mobile / Aadhaar may be a different person: look again on leaving the field.
                 if (field === 'mobile' || field === 'aadhaarNo') setExistingCustomerAlert(false)
+                // The notice was for the old number: drop it while the number is changed.
+                if (existingCustomer && field === (existingCustomer.matchedBy === 'mobile' ? 'mobile' : 'aadhaarNo')) {
+                  setExistingCustomer(null)
+                }
                 update('customer')(field, value)
               }}
               errors={customerErrors}

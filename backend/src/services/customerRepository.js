@@ -18,7 +18,7 @@ import { assertValidFirstDueDate } from "./firstDueDate.js";
 import { checkChangedCustomerDetails, checkNewCustomerDetails } from "./customerDetails.js";
 import { checkChangedCustomerKyc, checkNewCustomerKyc } from "./kyc.js";
 import { assertRegNoAvailable, assertVehiclePhoto, checkVehicleFields, compactRegNo, formatRegNo } from "./vehicleInfo.js";
-import { existingCustomerMessage, findCustomersByIdentity } from "./existingRecords.js";
+import { assertMobileNotRegistered, existingCustomerMessage, findCustomersByIdentity } from "./existingRecords.js";
 
 // Vehicle fields checked on an edit when they change (API names).
 const VEHICLE_INFO_KEYS = ["vehicleType", "brand", "model", "variant", "colour", "fuelType", "manufacturingYear", "ownershipType", "vehicleValue"];
@@ -566,12 +566,14 @@ export const createCustomer = async (payload = {}) => {
   assertVehiclePhoto(payload.vehicle?.photo);
   payload = { ...payload, rc: { ...payload.rc, registrationNumber: formatRegNo(payload.rc?.registrationNumber) } };
 
-  // A customer with this mobile / Aadhaar already exists: the loan must not
-  // silently create a second record for them. The form either starts a
-  // Re-Loan, or the user confirms this is a different person.
+  // A registered mobile number can't be used for a new customer: the loan is
+  // added to that customer through Re-Loan.
+  await assertMobileNotRegistered(payload.customer?.personal?.mobileNumber);
+  // A customer with this Aadhaar already exists: the loan must not silently
+  // create a second record for them. The form either starts a Re-Loan, or
+  // the user confirms this is a different person.
   if (!payload.confirmNewCustomer && !payload.reLoanOfCustomerId) {
     const [found] = await findCustomersByIdentity({
-      mobile: payload.customer?.personal?.mobileNumber,
       aadhaar: payload.customer?.kyc?.aadhaarNumber,
     });
     if (found) {
@@ -580,6 +582,8 @@ export const createCustomer = async (payload = {}) => {
   }
 
   const customerId = await withTransaction(async (client) => {
+    // Checked again under a lock, so the same number can't be saved twice at once.
+    await assertMobileNotRegistered(payload.customer?.personal?.mobileNumber, { db: client });
     // The chassis number must be valid and not already on a live vehicle.
     // Checked first so a rejected one leaves no customer number used up.
     const chassisNumber = await assertChassisAcceptable(
@@ -636,7 +640,9 @@ export const updateCustomer = async (customerId, payload = {}) => {
   // Only a changed mobile number is checked, so a customer saved before this
   // rule can still be edited without touching it.
   const newMobile = payload.customer?.personal?.mobileNumber;
-  if (newMobile !== undefined && String(newMobile).trim() !== String(existing.customer.personal?.mobileNumber ?? "").trim()) {
+  const mobileChanged =
+    newMobile !== undefined && String(newMobile).trim() !== String(existing.customer.personal?.mobileNumber ?? "").trim();
+  if (mobileChanged) {
     assertValidMobile(newMobile);
   }
   // Same for the Application Date: only a changed one is checked.
@@ -660,6 +666,10 @@ export const updateCustomer = async (customerId, payload = {}) => {
   }
 
   await withTransaction(async (client) => {
+    // A changed mobile number must not belong to another customer.
+    if (mobileChanged) {
+      await assertMobileNotRegistered(newMobile, { db: client, exceptCustomerId: customerId });
+    }
     await client.query(
       `UPDATE customers SET
         status = $2, personal = $3, kyc = $4, documents = $5, photo = $6, updated_at = now()

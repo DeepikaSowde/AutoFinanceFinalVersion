@@ -122,10 +122,9 @@ const ReLoanDetails = () => {
 
     return allCustomers.filter((record, idx) => {
       const cId = (extractRecordCustomerId(record, idx) || '').trim().toLowerCase();
-      if (cId === targetCId) return true;
-      const mob = (record.customer?.mobile || record.mobile || '').trim();
-      if (mob && targetCId.includes(mob.slice(-5).toLowerCase())) return true;
-      return false;
+      // Only this customer's own loans: never another customer whose mobile
+      // number happens to end in the same digits as the ID.
+      return cId === targetCId;
     });
   }, [allCustomers, customerId]);
 

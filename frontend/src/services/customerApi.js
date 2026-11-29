@@ -585,7 +585,8 @@ export const getFundingSummary = () => apiGet('/investors/summary')
  * server puts the loan on that customer's vehicle with this registration
  * number, or adds the vehicle if it is a new one, and applies the Re-Loan
  * policy. `confirmNewCustomer` = the user confirmed this is a different
- * person from an existing customer with the same mobile / Aadhaar.
+ * person from an existing customer with the same Aadhaar (a registered
+ * mobile number is always refused).
  * Returns the entry for the new loan.
  */
 export const submitLoanApplication = async (form) => {

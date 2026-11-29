@@ -13,25 +13,30 @@ import { compactRegNo } from "./vehicleInfo.js";
 
 const ENDED = "('Closed', 'Foreclosed', 'Midway Closed')";
 
-// Customers with this mobile or Aadhaar (digits only compared).
-export const findCustomersByIdentity = async ({ mobile = "", aadhaar = "", exceptCustomerId = null } = {}) => {
+// A customer's saved mobile number: its last 10 digits, so one saved with
+// "+91" or spaces still matches.
+const SAVED_MOBILE = "right(regexp_replace(COALESCE(c.personal->>'mobileNumber', ''), '\\D', '', 'g'), 10)";
+
+// Customers with this mobile or Aadhaar (digits only compared). Mobile
+// matches come first.
+export const findCustomersByIdentity = async ({ mobile = "", aadhaar = "", exceptCustomerId = null, db = { query } } = {}) => {
   const mobileDigits = String(mobile || "").replace(/\D/g, "");
   const aadhaarDigits = String(aadhaar || "").replace(/\D/g, "");
   if (mobileDigits.length !== 10 && aadhaarDigits.length !== 12) return [];
 
-  const result = await query(
+  const result = await db.query(
     `SELECT c.id, c.personal->>'name' AS name,
-            regexp_replace(COALESCE(c.personal->>'mobileNumber', ''), '\\D', '', 'g') AS mobile,
+            ${SAVED_MOBILE} AS mobile,
             regexp_replace(COALESCE(c.kyc->>'aadhaarNumber', ''), '\\D', '', 'g') AS aadhaar,
             (SELECT COUNT(*)::int FROM loans l WHERE l.customer_pk = c.pk AND l.status NOT IN ${ENDED}) AS active_loans
        FROM customers c
       WHERE c.tenant_id = $1
         AND ($4::text IS NULL OR c.id <> $4)
         AND (
-          ($2 <> '' AND regexp_replace(COALESCE(c.personal->>'mobileNumber', ''), '\\D', '', 'g') = $2)
+          ($2 <> '' AND ${SAVED_MOBILE} = $2)
           OR ($3 <> '' AND regexp_replace(COALESCE(c.kyc->>'aadhaarNumber', ''), '\\D', '', 'g') = $3)
         )
-      ORDER BY c.pk`,
+      ORDER BY ($2 <> '' AND ${SAVED_MOBILE} = $2) DESC, c.pk`,
     [currentTenantId(), mobileDigits.length === 10 ? mobileDigits : "", aadhaarDigits.length === 12 ? aadhaarDigits : "", exceptCustomerId]
   );
 
@@ -47,6 +52,27 @@ export const existingCustomerMessage = (found) =>
   `An existing customer, ${found.name || "unnamed"} (${found.customerId}), already has this ${
     found.matchedBy === "mobile" ? "mobile number" : "Aadhaar number"
   }. Start a Re-Loan for them, or confirm this is a different customer.`;
+
+// One mobile number belongs to one customer. Throws a 409 when another
+// customer already has it; confirming "a different customer" does not
+// override this. Give `db` the transaction that saves the number: a lock on
+// the number then stops two saves at the same moment from both passing.
+export const assertMobileNotRegistered = async (mobile, { db, exceptCustomerId = null } = {}) => {
+  const digits = String(mobile || "").replace(/\D/g, "");
+  if (digits.length !== 10) return;
+  if (db) await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`${currentTenantId()}:mobile:${digits}`]);
+
+  const [found] = await findCustomersByIdentity({ mobile: digits, exceptCustomerId, ...(db ? { db } : {}) });
+  if (!found) return;
+
+  const action = exceptCustomerId
+    ? "Enter a different mobile number."
+    : "Start a Re-Loan for them, or enter a different mobile number.";
+  throw Object.assign(
+    new Error(`This mobile number is already registered to ${found.name || "unnamed"} (${found.customerId}). ${action}`),
+    { statusCode: 409, code: "EXISTING_CUSTOMER", existing: found }
+  );
+};
 
 // Every vehicle of this tenant with this registration number, newest first,
 // with its customer and whether it is still live (not sold, loan not ended).

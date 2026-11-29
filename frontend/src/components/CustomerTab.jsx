@@ -239,8 +239,12 @@ const CustomerTab = ({
                   <p>
                     <strong>Existing customer found:</strong> {existingCustomer.name || "Unnamed"} ({existingCustomer.customerId}) has
                     the same {existingCustomer.matchedBy === "aadhaar" ? "Aadhaar number" : "mobile number"}
-                    {existingCustomer.activeLoans ? ` and ${existingCustomer.activeLoans} active loan${existingCustomer.activeLoans === 1 ? "" : "s"}` : ""}.
-                    {existingAlert ? " Choose one to continue." : ""}
+                    {` and ${existingCustomer.activeLoans || "no"} active loan${existingCustomer.activeLoans === 1 ? "" : "s"}`}.
+                    {existingAlert
+                      ? existingCustomer.matchedBy === "mobile"
+                        ? " This mobile number is already registered, so it can't be used for a new customer. Start a Re-Loan, or enter a different mobile number."
+                        : " Choose one to continue."
+                      : ""}
                   </p>
                   <div className="mt-1.5 flex flex-wrap gap-2">
                     <button
@@ -250,13 +254,16 @@ const CustomerTab = ({
                     >
                       Start Re-Loan for {existingCustomer.name || existingCustomer.customerId}
                     </button>
-                    <button
-                      type="button"
-                      onClick={onConfirmNewCustomer}
-                      className="rounded border border-slate-300 bg-white px-2 py-0.5 font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      Continue as a new customer
-                    </button>
+                    {/* A registered mobile number can't belong to a new customer */}
+                    {existingCustomer.matchedBy !== "mobile" && (
+                      <button
+                        type="button"
+                        onClick={onConfirmNewCustomer}
+                        className="rounded border border-slate-300 bg-white px-2 py-0.5 font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Continue as a new customer
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
