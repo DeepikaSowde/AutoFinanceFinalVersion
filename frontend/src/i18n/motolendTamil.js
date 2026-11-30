@@ -1470,6 +1470,7 @@ export const MOTOLEND_TAMIL = {
     "Due": "செலுத்த வேண்டியது",
     "Due:": "செலுத்த வேண்டியது:",
     "Confirm Collection": "வசூலை உறுதிப்படுத்து",
+    "Confirm Collection (₹${amount})": "வசூலை உறுதிப்படுத்து (₹${amount})",
     "Processing Payment...": "பணம் செலுத்துதல் செயல்பாட்டில் உள்ளது",
     "Print Receipt": "ரசீதை அச்சிடு",
     "TOTAL OUTSTANDING": "மொத்த நிலுவைத் தொகை",
