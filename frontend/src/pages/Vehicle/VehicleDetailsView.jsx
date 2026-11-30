@@ -78,6 +78,7 @@ import { formatDate, formatDateTime, isDateOnlyString } from '../../utils/dateUt
 import ForeclosureDetailsView from './ForeclosureDetailsView';
 import { foreclosureDateOf } from '../../utils/foreclosureDate';
 import { validateSaleDate } from '../../utils/saleDate';
+import { amountText } from '../../utils/money';
 import { localToday } from '../../utils/applicationDate';
 
 const formatCurrency = (val) => {
@@ -326,7 +327,7 @@ const VehicleDetailsView = ({ vehicleRecord, onBack, onViewExpenseHistory, backL
   const handleOpenRelease = () => {
     setReleaseDate(new Date().toISOString().split('T')[0]);
     setReleasedTo(customer.name || '');
-    setClearedAmount(overdueInfo.overdueAmount > 0 ? String(overdueInfo.overdueAmount) : '');
+    setClearedAmount(overdueInfo.overdueAmount > 0 ? amountText(overdueInfo.overdueAmount) : '');
     setReleaseNotes('');
     setFormErrors({});
     setActiveModal('release');
@@ -351,7 +352,7 @@ const VehicleDetailsView = ({ vehicleRecord, onBack, onViewExpenseHistory, backL
       loadVehicleExpenses(serverVehicleId)
         .then((list) => {
           const existingExpTotal = list.reduce((sum, e) => sum + Number(e.amount || 0), 0);
-          if (existingExpTotal > 0) setVehicleExpenses((current) => (current === '' ? String(existingExpTotal) : current));
+          if (existingExpTotal > 0) setVehicleExpenses((current) => (current === '' ? amountText(existingExpTotal) : current));
         })
         .catch((err) => console.error('Failed to read existing expenses:', err));
     }

@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { DATA_CHANGED_EVENT } from "../../services/api";
 import { loadCustomerEntries } from "../../services/customerApi";
 import { loadPayments, recordCollection } from "../../services/collectionApi";
+import { amountText, roundMoney } from "../../utils/money";
 import {
   Search,
   Calendar as CalendarIcon,
@@ -336,12 +337,12 @@ const Collection = () => {
       const isDueToday = isForeclosed ? false : todayInstalls.length > 0;
       const isOverdue = isForeclosed ? false : overdueInstalls.length > 0;
 
-      const totalDueToday = isForeclosed ? 0 : todayInstalls.reduce((sum, s) => sum + Math.max(0, s.emi - (s.amountPaid || 0)), 0);
-      const totalOverdue = isForeclosed ? 0 : overdueInstalls.reduce((sum, s) => sum + Math.max(0, s.emi - (s.amountPaid || 0)), 0);
-      const totalUnpaidInstallmentAmount = isForeclosed ? 0 : allUnpaidInstalls.reduce(
+      const totalDueToday = isForeclosed ? 0 : roundMoney(todayInstalls.reduce((sum, s) => sum + Math.max(0, s.emi - (s.amountPaid || 0)), 0));
+      const totalOverdue = isForeclosed ? 0 : roundMoney(overdueInstalls.reduce((sum, s) => sum + Math.max(0, s.emi - (s.amountPaid || 0)), 0));
+      const totalUnpaidInstallmentAmount = isForeclosed ? 0 : roundMoney(allUnpaidInstalls.reduce(
         (sum, s) => sum + Math.max(0, s.emi - (s.amountPaid || 0)),
         0
-      );
+      ));
 
       const originalDueToday = isForeclosed ? 0 : todayInstalls.reduce((sum, s) => sum + s.emi, 0);
       const originalOverdue = isForeclosed ? 0 : overdueInstalls.reduce((sum, s) => sum + s.emi, 0);
@@ -413,7 +414,7 @@ const Collection = () => {
         totalUnpaidInstallmentAmount,
         originalDueToday,
         originalOverdue,
-        currentTotalDue: totalDueToday + totalOverdue,
+        currentTotalDue: roundMoney(totalDueToday + totalOverdue),
         statusText,
         hasFrozenPenalty,
         totalFrozenPenaltyAmount,
@@ -674,7 +675,7 @@ const Collection = () => {
       : c.currentTotalDue > 0
         ? c.currentTotalDue
         : (c.totalUnpaidInstallmentAmount || "");
-    setCollectAmount(String(initialAmount || ""));
+    setCollectAmount(initialAmount && Number(initialAmount) ? amountText(initialAmount) : "");
     setPaymentDate(date);
     setPaymentMode("Cash");
     setTransactionId("");
@@ -708,11 +709,11 @@ const Collection = () => {
         if (summary.pendingPenalties.length > 0) {
           setPendingPenaltyRecordsList(summary.pendingPenalties);
           setPendingPenaltyRecord(summary.pendingPenalties[0]);
-          setPenaltyAmountInput(String(summary.totalPendingPenalty));
+          setPenaltyAmountInput(amountText(summary.totalPendingPenalty));
         } else if (existingFrozen) {
           setPendingPenaltyRecordsList(summary.frozenPenalties);
           setPendingPenaltyRecord(existingFrozen);
-          setPenaltyAmountInput(String(summary.totalFrozenPenalty));
+          setPenaltyAmountInput(amountText(summary.totalFrozenPenalty));
         } else {
           setPendingPenaltyRecordsList([]);
           setPendingPenaltyRecord(null);
@@ -724,12 +725,12 @@ const Collection = () => {
           // Keep frozen penalty visible in modal as Frozen, but NEVER auto-collect or merge it!
           setPendingPenaltyRecordsList(summary.frozenPenalties);
           setPendingPenaltyRecord(existingFrozen);
-          setPenaltyAmountInput(String(summary.totalFrozenPenalty));
+          setPenaltyAmountInput(amountText(summary.totalFrozenPenalty));
         } else if (summary.pendingPenalties.length > 0) {
           // Accumulate across all eligible unpaid installments (FIX 3)
           setPendingPenaltyRecordsList(summary.pendingPenalties);
           setPendingPenaltyRecord(summary.pendingPenalties[0]);
-          setPenaltyAmountInput(String(summary.totalPendingPenalty));
+          setPenaltyAmountInput(amountText(summary.totalPendingPenalty));
         } else {
           setPendingPenaltyRecordsList([]);
           setPendingPenaltyRecord(null);
@@ -796,7 +797,7 @@ const Collection = () => {
       setPendingPenaltyRecordsList(unfrozenList);
       setPendingPenaltyRecord(unfrozenList[0]);
       const totalUnfrozen = unfrozenList.reduce((sum, r) => sum + Number(r.calculatedAmount || 0), 0);
-      setPenaltyAmountInput(String(totalUnfrozen));
+      setPenaltyAmountInput(amountText(totalUnfrozen));
     }
   };
 
@@ -807,7 +808,7 @@ const Collection = () => {
       setPendingPenaltyRecordsList(frozenList);
       setPendingPenaltyRecord(frozenList[0]);
       const totalFrozen = frozenList.reduce((sum, r) => sum + Number(r.calculatedAmount || 0), 0);
-      setPenaltyAmountInput(String(totalFrozen));
+      setPenaltyAmountInput(amountText(totalFrozen));
     }
   };
 
@@ -2187,7 +2188,7 @@ const Collection = () => {
                           <>
                             <button
                               type="button"
-                              onClick={() => setCollectAmount(String(dueTodayAmount))}
+                              onClick={() => setCollectAmount(amountText(dueTodayAmount))}
                               className="rounded-lg border border-teal-200 bg-teal-50/70 hover:bg-teal-100/70 text-teal-800 px-2 py-1.5 text-center transition-all active:scale-[0.98] shadow-2xs"
                             >
                               <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-teal-700">
@@ -2199,7 +2200,7 @@ const Collection = () => {
 
                             <button
                               type="button"
-                              onClick={() => setCollectAmount(String(overdueAmount))}
+                              onClick={() => setCollectAmount(amountText(overdueAmount))}
                               className="rounded-lg border border-amber-200 bg-amber-50/70 hover:bg-amber-100/70 text-amber-800 px-2 py-1.5 text-center transition-all active:scale-[0.98] shadow-2xs"
                             >
                               <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-amber-700">
@@ -2211,7 +2212,7 @@ const Collection = () => {
 
                             <button
                               type="button"
-                              onClick={() => setCollectAmount(String(currentTotalDue))}
+                              onClick={() => setCollectAmount(amountText(currentTotalDue))}
                               className="rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/70 text-emerald-800 px-2 py-1.5 text-center transition-all active:scale-[0.98] shadow-2xs"
                             >
                               <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-emerald-700">
@@ -2223,7 +2224,7 @@ const Collection = () => {
 
                             <button
                               type="button"
-                              onClick={() => setCollectAmount(String(totalOutstanding))}
+                              onClick={() => setCollectAmount(amountText(totalOutstanding))}
                               className="rounded-lg border border-slate-200 bg-slate-50/80 hover:bg-slate-100 text-slate-700 px-2 py-1.5 text-center transition-all active:scale-[0.98] shadow-2xs"
                             >
                               <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600">
@@ -2240,7 +2241,7 @@ const Collection = () => {
                           <>
                             <button
                               type="button"
-                              onClick={() => setCollectAmount(String(overdueAmount))}
+                              onClick={() => setCollectAmount(amountText(overdueAmount))}
                               className="rounded-lg border border-amber-200 bg-amber-50/70 hover:bg-amber-100/70 text-amber-800 px-2 py-1.5 text-center transition-all active:scale-[0.98] shadow-2xs"
                             >
                               <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-amber-700">
@@ -2252,7 +2253,7 @@ const Collection = () => {
 
                             <button
                               type="button"
-                              onClick={() => setCollectAmount(String(totalOutstanding))}
+                              onClick={() => setCollectAmount(amountText(totalOutstanding))}
                               className="rounded-lg border border-slate-200 bg-slate-50/80 hover:bg-slate-100 text-slate-700 px-2 py-1.5 text-center transition-all active:scale-[0.98] shadow-2xs"
                             >
                               <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600">
@@ -2269,7 +2270,7 @@ const Collection = () => {
                           <>
                             <button
                               type="button"
-                              onClick={() => setCollectAmount(String(dueTodayAmount))}
+                              onClick={() => setCollectAmount(amountText(dueTodayAmount))}
                               className="rounded-lg border border-teal-200 bg-teal-50/70 hover:bg-teal-100/70 text-teal-800 px-2 py-1.5 text-center transition-all active:scale-[0.98] shadow-2xs"
                             >
                               <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-teal-700">
@@ -2281,7 +2282,7 @@ const Collection = () => {
 
                             <button
                               type="button"
-                              onClick={() => setCollectAmount(String(totalOutstanding))}
+                              onClick={() => setCollectAmount(amountText(totalOutstanding))}
                               className="rounded-lg border border-slate-200 bg-slate-50/80 hover:bg-slate-100 text-slate-700 px-2 py-1.5 text-center transition-all active:scale-[0.98] shadow-2xs"
                             >
                               <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600">
@@ -2297,7 +2298,7 @@ const Collection = () => {
                         {hasUnpaidFutureOnly && (
                           <button
                             type="button"
-                            onClick={() => setCollectAmount(String(totalOutstanding))}
+                            onClick={() => setCollectAmount(amountText(totalOutstanding))}
                             className="rounded-lg border border-teal-200 bg-teal-50/70 hover:bg-teal-100/70 text-teal-800 px-2 py-1.5 text-center transition-all active:scale-[0.98] shadow-2xs col-span-2 sm:col-span-1"
                           >
                             <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-teal-700">
