@@ -1924,5 +1924,8 @@ export const MOTOLEND_TAMIL = {
     "+ Add": "+ சேர்க்க",
     "Added Date": "சேர்க்கப்பட்ட தேதி",
     "Added on": "சேர்க்கப்பட்ட தேதி",
+    "Referral": "பரிந்துரை",
+    "Both": "இரண்டும்",
+    "Documents": "ஆவணங்கள்",
   },
 };
