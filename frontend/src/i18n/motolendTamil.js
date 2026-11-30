@@ -1920,5 +1920,9 @@ export const MOTOLEND_TAMIL = {
     "Showing ${from} to ${to} of ${total} results": "காட்டப்படுகின்றன ${from} – ${to} மொத்தத்தில் ${total} முடிவுகள்",
     "Showing 0 results": "காட்டப்படுகின்றன 0 முடிவுகள்",
     "Page": "பக்கம்",
+    "Add": "சேர்க்க",
+    "+ Add": "+ சேர்க்க",
+    "Added Date": "சேர்க்கப்பட்ட தேதி",
+    "Added on": "சேர்க்கப்பட்ட தேதி",
   },
 };
