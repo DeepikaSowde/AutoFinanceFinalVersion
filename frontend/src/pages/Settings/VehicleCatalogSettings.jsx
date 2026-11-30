@@ -101,7 +101,7 @@ function OwnModelDialog({ catalog, initialCategoryId, model, onClose, onSaved })
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-labelledby="own-model-title">
       <form onSubmit={save} className="w-full max-w-md rounded-2xl bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <h2 id="own-model-title" className="text-base font-bold text-slate-900">
+          <h2 id="own-model-title" data-tamil-context="vcatalog" className="text-base font-bold text-slate-900">
             {editing ? `Edit ${makeName || ''} ${model.name}` : 'Add a model'}
           </h2>
           <button type="button" onClick={onClose} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100" aria-label="Close">
@@ -139,7 +139,7 @@ function OwnModelDialog({ catalog, initialCategoryId, model, onClose, onSaved })
           <label className="block space-y-1 text-xs font-medium text-slate-700">
             <span>Subcategory</span>
             <select value={subcategoryId} onChange={(e) => setSubcategoryId(e.target.value)} className={inputCls} disabled={!category} aria-label="Subcategory">
-              <option value="">None</option>
+              <option value="" data-tamil-context="vcatalog">None</option>
               {(category?.subcategories || []).map((sub) => (
                 <option key={sub.id} value={sub.id}>{sub.name}</option>
               ))}
@@ -346,7 +346,7 @@ const VehicleCatalogSettings = () => {
         >
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className={`h-4 w-4 shrink-0 ${toast.tone === 'error' ? 'text-red-600' : 'text-emerald-600'}`} />
-            <span className="text-xs sm:text-sm font-semibold">{toast.text}</span>
+            <span data-tamil-context="vcatalog" className="text-xs sm:text-sm font-semibold">{toast.text}</span>
           </div>
           <button type="button" onClick={() => setToast(null)} className="text-xs font-bold px-2 py-0.5 cursor-pointer">
             Dismiss
@@ -422,7 +422,7 @@ const VehicleCatalogSettings = () => {
 
             {category.hidden ? (
               <div className="p-5 text-sm text-slate-600">
-                {category.name} is switched off, so your staff cannot choose it. Switch it on to manage its models.
+                {`${category.name} is switched off, so your staff cannot choose it. Switch it on to manage its models.`}
               </div>
             ) : (
               <div className="p-5 space-y-5">
@@ -488,7 +488,7 @@ const VehicleCatalogSettings = () => {
                               {group.make.custom && (
                                 <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 border border-amber-200">Your brand</span>
                               )}
-                              <span className="text-[11px] text-slate-500">{onCount} of {group.all.length} on</span>
+                              <span data-tamil-context="vcatalog" className="text-[11px] text-slate-500">{`${onCount} of ${group.all.length} on`}</span>
                             </div>
                             <Switch
                               checked={anyOn}
@@ -510,7 +510,7 @@ const VehicleCatalogSettings = () => {
                                       {model.discontinued && <span className="text-[10px] text-slate-400">(discontinued)</span>}
                                       {model.custom && <span className="text-[10px] font-semibold text-amber-700">Added by you</span>}
                                       {blocked && (
-                                        <span className="text-[10px] text-slate-400">
+                                        <span data-tamil-context="vcatalog" className="text-[10px] text-slate-400">
                                           ({subById[model.subcategoryId]?.hiddenSelf ? `${subById[model.subcategoryId].name} off` : 'off'})
                                         </span>
                                       )}
@@ -587,7 +587,7 @@ const VehicleCatalogSettings = () => {
             ))}
           </ul>
         ) : (
-          <p className="px-5 py-6 text-sm text-slate-500">
+          <p data-tamil-context="vcatalog" className="px-5 py-6 text-sm text-slate-500">
             Nothing added yet. Use <span className="font-semibold">Add Model</span> for a vehicle that is not in the list.
           </p>
         )}
