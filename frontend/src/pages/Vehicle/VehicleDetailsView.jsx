@@ -1779,7 +1779,7 @@ const VehicleDetailsView = ({ vehicleRecord, onBack, onViewExpenseHistory, backL
                         <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1.5 border-t border-slate-200/60 mt-1">
                           {settlement.status === 'Completed' ? (
                             <>
-                              <span>
+                              <span data-tamil-context={settlement.type === 'payout' ? 'settlement' : undefined}>
                                 {settlement.type === 'payout' ? 'Paid: ' : 'Collected: '}
                                 <strong className="text-slate-800">{formatCurrency(settlement.amount)}</strong>
                               </span>

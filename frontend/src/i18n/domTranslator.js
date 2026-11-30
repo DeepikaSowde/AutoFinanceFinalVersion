@@ -40,6 +40,16 @@ const matchingCount = (node, english) => {
   return english.replace(unit, SINGULAR[unit]);
 };
 
+// A word that means different things on different screens can carry
+// data-tamil-context: inside it, "Paid" is looked up as "Paid [context]"
+// first. The English on screen is unchanged.
+const translateInContext = (element, text) => {
+  const context = element?.getAttribute('data-tamil-context');
+  const label = text.trim().replace(/\s*:$/, '');
+  if (!context || !label) return undefined;
+  return translateText(text.replace(label, () => `${label} [${context}]`), dictionary);
+};
+
 const translateTextNode = (node) => {
   if (isSkipped(node.parentElement)) return;
   const current = node.nodeValue;
@@ -47,7 +57,8 @@ const translateTextNode = (node) => {
   // Already shown in Tamil: translate again from the English it came from
   // (the dictionary may have been refreshed from the server).
   const english = record && current === record.tamil ? record.english : current;
-  const tamil = translateText(matchingCount(node, english), dictionary);
+  const text = matchingCount(node, english);
+  const tamil = translateInContext(node.parentElement, text) ?? translateText(text, dictionary);
   if (tamil === undefined) {
     textRecords.delete(node);
     if (record && current === record.tamil) node.nodeValue = record.english;

@@ -1882,5 +1882,9 @@ export const MOTOLEND_TAMIL = {
     "3+ Overdue": "3+ காலக்கெடு கடந்தது",
     "Overdue (${n})": "காலக்கெடு கடந்தது (${n})",
     "Overdue Loans": "காலக்கெடு கடந்தது",
+    "Partially Collected": "பகுதி வசூல்",
+    "Partially Collected: ₹${amount}": "பகுதி வசூல்: ₹${amount}",
+    "Paid: ₹${amount}": "வசூலிக்கப்பட்டது: ₹${amount}",
+    "Paid [settlement]": "வசூலிக்கப்பட்டது",
   },
 };

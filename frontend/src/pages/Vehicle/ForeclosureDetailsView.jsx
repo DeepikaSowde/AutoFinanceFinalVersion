@@ -637,6 +637,7 @@ const ForeclosureDetailsView = ({
                     <User className="h-4 w-4" />
                   </div>
                   <span
+                    data-tamil-context="settlement"
                     className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${settlementStatus.badgeClass}`}
                   >
                     {settlementStatus.badgeText}
@@ -1179,7 +1180,7 @@ const ForeclosureDetailsView = ({
                       </code>
                     </p>
                     <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1.5 border-t border-slate-200/60 mt-1">
-                      <span>
+                      <span data-tamil-context="settlement">
                         Paid: <strong className="text-slate-800">{formatCurrency(settlement.amount)}</strong>
                       </span>
                       <span>{formatDate(settlement.timestamp)}</span>
