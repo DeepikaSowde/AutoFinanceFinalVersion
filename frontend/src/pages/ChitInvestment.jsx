@@ -1514,7 +1514,7 @@ const ChitInvestment = () => {
                     {formatCurrency(chitModalData.chit.amountPerPayment || chitModalData.chit.monthlyInstallment || Math.round((chitModalData.chit.chitValue || 0) / (chitModalData.chit.durationMonths || 1)))}
                   </p>
                   <span className="text-[10px] text-slate-400 mt-0.5 block">
-                    Per {chitModalData.chit.paymentFrequency === "Weekly" ? "week" : "month"}
+                    {`Per ${chitModalData.chit.paymentFrequency === "Weekly" ? "week" : "month"}`}
                   </span>
                 </div>
               </div>

@@ -23,6 +23,23 @@ let observer = null;
 const isSkipped = (element) =>
   !element || SKIP_TAGS.has(element.tagName) || Boolean(element.closest?.(SKIP_SELECTOR));
 
+const SINGULAR = { Days: 'Day', Weeks: 'Week', Months: 'Month', days: 'day', weeks: 'week', months: 'month' };
+
+// The nearest neighbouring text that is not blank.
+const neighbour = (node, side) => {
+  let next = node[side];
+  while (next?.nodeType === Node.TEXT_NODE && !next.nodeValue.trim()) next = next[side];
+  return next?.nodeType === Node.TEXT_NODE ? next : null;
+};
+
+// A count and its unit are often two pieces of text ("1", "Days"); after a 1
+// the unit is read as the singular.
+const matchingCount = (node, english) => {
+  const unit = english.trim();
+  if (!SINGULAR[unit] || neighbour(node, 'previousSibling')?.nodeValue.trim() !== '1') return english;
+  return english.replace(unit, SINGULAR[unit]);
+};
+
 const translateTextNode = (node) => {
   if (isSkipped(node.parentElement)) return;
   const current = node.nodeValue;
@@ -30,7 +47,7 @@ const translateTextNode = (node) => {
   // Already shown in Tamil: translate again from the English it came from
   // (the dictionary may have been refreshed from the server).
   const english = record && current === record.tamil ? record.english : current;
-  const tamil = translateText(english, dictionary);
+  const tamil = translateText(matchingCount(node, english), dictionary);
   if (tamil === undefined) {
     textRecords.delete(node);
     if (record && current === record.tamil) node.nodeValue = record.english;
@@ -94,8 +111,12 @@ const restoreTree = (root) =>
 const onMutations = (mutations) => {
   if (!dictionary) return;
   mutations.forEach((mutation) => {
-    if (mutation.type === 'characterData') translateTextNode(mutation.target);
-    else if (mutation.type === 'attributes') translateAttribute(mutation.target, mutation.attributeName);
+    if (mutation.type === 'characterData') {
+      translateTextNode(mutation.target);
+      // A changed count may change its unit between singular and plural.
+      const unit = neighbour(mutation.target, 'nextSibling');
+      if (unit && textRecords.has(unit)) translateTextNode(unit);
+    } else if (mutation.type === 'attributes') translateAttribute(mutation.target, mutation.attributeName);
     else mutation.addedNodes.forEach(translateTree);
   });
 };
