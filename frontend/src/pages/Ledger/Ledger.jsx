@@ -667,7 +667,7 @@ const Ledger = () => {
                   : `${tab.base} ${tab.hover} shadow-sm`
                   }`}
               >
-                {tab.label}
+                <span data-tamil-context="ledger">{tab.label}</span>
               </button>
             ))}
           </div>
@@ -1357,7 +1357,7 @@ const Ledger = () => {
                       : 'text-slate-600 hover:bg-slate-50'
                       }`}
                   >
-                    {tab.label}
+                    <span data-tamil-context="ledger">{tab.label}</span>
                   </button>
                 ))}
               </div>

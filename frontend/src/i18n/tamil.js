@@ -101,8 +101,11 @@ export const buildDictionary = (table = MOTOLEND_TAMIL) => {
       return acc + value + part;
     }, '');
     const pattern = new RegExp(`^${source}$`);
-    templates.push({ pattern, names, tamil });
+    templates.push({ pattern, names, tamil, words: parts.join('').length });
   });
+  // When several fit, the one with the most fixed wording wins, whatever
+  // order the sheets arrive in.
+  templates.sort((a, b) => b.words - a.words);
 
   return { exact, templates };
 };
