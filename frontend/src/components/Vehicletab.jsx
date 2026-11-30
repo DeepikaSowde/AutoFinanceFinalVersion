@@ -87,40 +87,30 @@ const VehicleTab = ({
   onFetchVehicle,
   chassisError = "",
   onChassisBlur,
-  revealRegistration = 0,
   infoErrors = {},
   onInfoBlur = () => {},
-  onCheckInfo = async () => true,
-  revealInfo = 0,
   regNoNotice = "",
+  // The open section (kept by NewLoan, which opens the one that needs
+  // attention). Asking for a later section checks the earlier ones first.
+  section: activeSection = "vehicle",
+  onSection = () => {},
+  // Registration and Insurance Details (utils/registrationInfo.js)
+  rcErrors = {},
+  onRcBlur = () => {},
+  insuranceComplete = false,
 }) => {
   const { t } = useTranslation();
 
-  const [activeSection, setActiveSection] = useState("vehicle");
-  const [checkingInfo, setCheckingInfo] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [amountFocused, setAmountFocused] = useState(false);
 
-  // When Next fails on the chassis number, open the section that shows it.
-  const [seenReveal, setSeenReveal] = useState(revealRegistration);
-  if (revealRegistration !== seenReveal) {
-    setSeenReveal(revealRegistration);
-    setActiveSection("registration");
-  }
-  // When Next fails on Vehicle Information, open that section.
-  const [seenInfoReveal, setSeenInfoReveal] = useState(revealInfo);
-  if (revealInfo !== seenInfoReveal) {
-    setSeenInfoReveal(revealInfo);
-    setActiveSection("vehicle");
-  }
-
-  // Next: Registration only once every Vehicle Information field is valid.
-  const goToRegistration = async () => {
-    if (checkingInfo) return;
-    setCheckingInfo(true);
+  const openSection = async (id) => {
+    if (checking) return;
+    setChecking(true);
     try {
-      if (await onCheckInfo()) setActiveSection("registration");
+      await onSection(id);
     } finally {
-      setCheckingInfo(false);
+      setChecking(false);
     }
   };
 
@@ -326,7 +316,7 @@ const VehicleTab = ({
               <button
                 key={section.id}
                 type="button"
-                onClick={() => setActiveSection(section.id)}
+                onClick={() => openSection(section.id)}
                 className={[
                   "flex items-center gap-3 rounded-md px-3 py-2.5 text-left transition-all",
                   active
@@ -609,8 +599,8 @@ const VehicleTab = ({
 
             <button
               type="button"
-              onClick={goToRegistration}
-              disabled={checkingInfo}
+              onClick={() => openSection("registration")}
+              disabled={checking}
               className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
             >
               {t("vehicle.nextRegistration")}
@@ -648,21 +638,27 @@ const VehicleTab = ({
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
 
-            <Field label={t("vehicle.rtoLocation")}>
+            <Field label={t("vehicle.rtoLocation")} required error={rcErrors.rto}>
               <Select
                 options={RTO_LOCATIONS}
                 placeholder={t("vehicle.selectRtoLocation")}
                 translationKey="options.rtoLocations"
                 value={data.rto || ""}
                 onChange={set("rto")}
+                aria-invalid={rcErrors.rto ? "true" : undefined}
+                className={errorCls(rcErrors.rto)}
               />
             </Field>
 
-            <Field label={t("vehicle.dateOfRegistration")}>
+            <Field label={t("vehicle.dateOfRegistration")} required error={rcErrors.regDate}>
               <Input
                 type="date"
+                max={new Date().toLocaleDateString("en-CA")}
                 value={data.regDate || ""}
                 onChange={set("regDate")}
+                onBlur={() => onRcBlur("regDate")}
+                aria-invalid={rcErrors.regDate ? "true" : undefined}
+                className={errorCls(rcErrors.regDate)}
               />
             </Field>
 
@@ -682,16 +678,20 @@ const VehicleTab = ({
                 autoComplete="off"
                 spellCheck={false}
                 aria-invalid={chassisError ? "true" : undefined}
-                className={chassisError ? "border-red-400 focus:border-red-500 focus:ring-red-200" : ""}
+                className={errorCls(chassisError)}
                 placeholder={t("vehicle.enterChassisNumber")}
               />
             </Field>
 
-            <Field label={t("vehicle.engineNumber")}>
+            <Field label={t("vehicle.engineNumber")} required error={rcErrors.engineNo}>
               <Input
                 value={data.engineNo || ""}
                 onChange={set("engineNo")}
+                maxLength={50}
                 placeholder={t("vehicle.enterEngineNumber")}
+                onBlur={() => onRcBlur("engineNo")}
+                aria-invalid={rcErrors.engineNo ? "true" : undefined}
+                className={errorCls(rcErrors.engineNo)}
               />
             </Field>
 
@@ -703,7 +703,7 @@ const VehicleTab = ({
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-[180px_1fr]">
 
-              <Field label={t("vehicle.hypothecation")} required>
+              <Field label={t("vehicle.hypothecation")} required error={rcErrors.hypothecation}>
 
                 <RadioGroup
                   name="hypothecation"
@@ -719,7 +719,7 @@ const VehicleTab = ({
 
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
 
-                <Field label={t("vehicle.existingFinancier")}>
+                <Field label={t("vehicle.existingFinancier")} required={hypothecated} error={rcErrors.financier}>
 
                   <Select
                     options={FINANCIERS}
@@ -728,11 +728,13 @@ const VehicleTab = ({
                     disabled={!hypothecated}
                     value={data.financier || ""}
                     onChange={set("financier")}
+                    aria-invalid={rcErrors.financier ? "true" : undefined}
+                    className={errorCls(rcErrors.financier)}
                   />
 
                 </Field>
 
-                <Field label={t("vehicle.nocStatus")}>
+                <Field label={t("vehicle.nocStatus")} required={hypothecated} error={rcErrors.nocStatus}>
 
                   <Select
                     options={NOC_STATUSES}
@@ -741,6 +743,8 @@ const VehicleTab = ({
                     disabled={!hypothecated}
                     value={data.nocStatus || ""}
                     onChange={set("nocStatus")}
+                    aria-invalid={rcErrors.nocStatus ? "true" : undefined}
+                    className={errorCls(rcErrors.nocStatus)}
                   />
 
                 </Field>
@@ -769,7 +773,7 @@ const VehicleTab = ({
 
             <button
               type="button"
-              onClick={() => setActiveSection("vehicle")}
+              onClick={() => openSection("vehicle")}
               className="text-xs font-medium text-slate-500 hover:text-slate-700"
             >
               ← {t("vehicle.backVehicle")}
@@ -777,8 +781,9 @@ const VehicleTab = ({
 
             <button
               type="button"
-              onClick={() => setActiveSection("insurance")}
-              className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
+              onClick={() => openSection("insurance")}
+              disabled={checking}
+              className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
             >
               {t("vehicle.nextInsurance")}
               <span>→</span>
@@ -798,41 +803,53 @@ const VehicleTab = ({
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
 
-            <Field label={t("vehicle.taxExpiry")}>
+            <Field label={t("vehicle.taxExpiry")} required error={rcErrors.taxExpiry}>
               <Input
                 type="date"
                 value={data.taxExpiry || ""}
                 onChange={set("taxExpiry")}
+                onBlur={() => onRcBlur("taxExpiry")}
+                aria-invalid={rcErrors.taxExpiry ? "true" : undefined}
+                className={errorCls(rcErrors.taxExpiry)}
               />
             </Field>
 
-            <Field label={t("vehicle.insuranceCompany")}>
+            <Field label={t("vehicle.insuranceCompany")} required error={rcErrors.insuranceCompany}>
               <Select
                 options={INSURANCE_COMPANIES}
                 placeholder={t("vehicle.selectInsuranceCompany")}
                 translationKey="options.insuranceCompanies"
                 value={data.insuranceCompany || ""}
                 onChange={set("insuranceCompany")}
+                aria-invalid={rcErrors.insuranceCompany ? "true" : undefined}
+                className={errorCls(rcErrors.insuranceCompany)}
               />
             </Field>
 
-            <Field label={t("vehicle.policyNumber")}>
+            <Field label={t("vehicle.policyNumber")} required error={rcErrors.policyNo}>
               <Input
                 value={data.policyNo || ""}
                 onChange={set("policyNo")}
+                maxLength={50}
                 placeholder={t("vehicle.enterPolicyNumber")}
+                onBlur={() => onRcBlur("policyNo")}
+                aria-invalid={rcErrors.policyNo ? "true" : undefined}
+                className={errorCls(rcErrors.policyNo)}
               />
             </Field>
 
-            <Field label={t("vehicle.insuranceExpiry")}>
+            <Field label={t("vehicle.insuranceExpiry")} required error={rcErrors.insuranceExpiry}>
               <Input
                 type="date"
                 value={data.insuranceExpiry || ""}
                 onChange={set("insuranceExpiry")}
+                onBlur={() => onRcBlur("insuranceExpiry")}
+                aria-invalid={rcErrors.insuranceExpiry ? "true" : undefined}
+                className={errorCls(rcErrors.insuranceExpiry)}
               />
             </Field>
 
-            <Field label={t("vehicle.financierEndorsement")} required>
+            <Field label={t("vehicle.financierEndorsement")} required error={rcErrors.financierEndorsement}>
 
               <RadioGroup
                 name="endorsement"
@@ -883,7 +900,7 @@ const VehicleTab = ({
 
             <button
               type="button"
-              onClick={() => setActiveSection("registration")}
+              onClick={() => openSection("registration")}
               className="text-xs font-medium text-slate-500 hover:text-slate-700"
             >
               ← {t("vehicle.backRegistration")}
@@ -891,9 +908,11 @@ const VehicleTab = ({
 
             <div className="flex items-center gap-2">
 
-              <span className="hidden text-[11px] text-emerald-600 sm:block">
-                ✓ {t("vehicle.completed")}
-              </span>
+              {insuranceComplete && (
+                <span className="hidden text-[11px] text-emerald-600 sm:block">
+                  ✓ {t("vehicle.completed")}
+                </span>
+              )}
 
             </div>
 

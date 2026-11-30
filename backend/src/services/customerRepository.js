@@ -15,6 +15,7 @@ import { assertChassisAcceptable, normalizeChassis } from "./chassis.js";
 import { assertValidMobile } from "./mobile.js";
 import { assertValidApplicationDate } from "./applicationDate.js";
 import { assertValidFirstDueDate } from "./firstDueDate.js";
+import { assertRegistrationDetails } from "./registrationInfo.js";
 import { checkChangedCustomerDetails, checkNewCustomerDetails } from "./customerDetails.js";
 import { checkChangedCustomerKyc, checkNewCustomerKyc } from "./kyc.js";
 import { assertRegNoAvailable, assertVehiclePhoto, checkVehicleFields, compactRegNo, formatRegNo } from "./vehicleInfo.js";
@@ -564,6 +565,8 @@ export const createCustomer = async (payload = {}) => {
   // Vehicle Information: every required field; vehicle number saved as "TN 09 AB 1234".
   await checkVehicleFields(payload.vehicle, payload.rc);
   assertVehiclePhoto(payload.vehicle?.photo);
+  // Registration and Insurance Details are required.
+  assertRegistrationDetails(payload.rc);
   payload = { ...payload, rc: { ...payload.rc, registrationNumber: formatRegNo(payload.rc?.registrationNumber) } };
 
   // A registered mobile number can't be used for a new customer: the loan is
@@ -890,6 +893,7 @@ export const addLoanForCustomer = async (customerId, loan = {}, options = {}) =>
   if (newVehicle) {
     await checkVehicleFields(options.vehicle || {}, options.rc || {});
     assertVehiclePhoto(options.vehicle?.photo);
+    assertRegistrationDetails(options.rc);
   }
 
   await withTransaction(async (client) => {

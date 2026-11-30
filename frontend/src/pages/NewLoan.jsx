@@ -27,6 +27,7 @@ import { formatDate } from '../utils/dateUtils'
 import { validateChassis } from '../utils/chassis'
 import { localToday } from '../utils/applicationDate'
 import { INVALID_FIRST_DUE_DATE, validateFirstDueDate } from '../utils/firstDueDate'
+import { validateInsurance, validateRegistration } from '../utils/registrationInfo'
 import { hasErrors, validateCustomerDetails, validateCustomerField } from '../utils/customerDetails'
 import { kycHasErrors, validateAadhaar, validateDrivingLicence, validateKyc } from '../utils/kyc'
 import { validateVehicleInfo, vehicleInfoHasErrors } from '../utils/vehicleInfo'
@@ -358,7 +359,12 @@ const NewLoan = () => {
   // before leaving the Vehicle step (format here, then the server also looks
   // for a live vehicle that already has it).
   const [chassisError, setChassisError] = useState('')
-  const [revealRegistration, setRevealRegistration] = useState(0)
+  // The open part of the Vehicle step: 'vehicle' | 'registration' | 'insurance'.
+  const [vehicleSection, setVehicleSection] = useState('vehicle')
+  const openVehicleSection = (section) => {
+    setStep(1)
+    setVehicleSection(section)
+  }
 
   const checkChassisFormat = () => {
     const { value, error } = validateChassis(form.vehicle.chassisNo, form.vehicle.year)
@@ -374,8 +380,11 @@ const NewLoan = () => {
     if (!formatError) {
       try {
         const { value } = validateChassis(form.vehicle.chassisNo, form.vehicle.year)
+        // A Re-Loan on the customer's own saved vehicle is not a duplicate.
+        const customerId = isReLoan ? form.customer?.customerId || location.state?.customerId || '' : ''
+        const own = customerId ? `&customerId=${encodeURIComponent(customerId)}&regNo=${encodeURIComponent(form.vehicle.regNo || '')}` : ''
         const result = await apiGet(
-          `/vehicles/chassis-check?chassis=${encodeURIComponent(value)}&year=${encodeURIComponent(form.vehicle.year || '')}`
+          `/vehicles/chassis-check?chassis=${encodeURIComponent(value)}&year=${encodeURIComponent(form.vehicle.year || '')}${own}`
         )
         message = result?.error || ''
       } catch {
@@ -385,8 +394,7 @@ const NewLoan = () => {
       setChassisError(message)
     }
     if (message) {
-      setStep(1)
-      setRevealRegistration((n) => n + 1)
+      openVehicleSection('registration')
       return false
     }
     return true
@@ -397,7 +405,6 @@ const NewLoan = () => {
   // the server). Checked on Next: Registration, Next: Loan, a stepper jump and
   // submit; the server checks again when the loan is saved.
   const [vehicleErrors, setVehicleErrors] = useState({})
-  const [revealVehicleInfo, setRevealVehicleInfo] = useState(0)
   const vehicleCatalog = useVehicleCatalog()
   const vehicleTypes = vehicleCatalog && !vehicleCatalog.isFallback ? vehicleCatalog.categories.map((c) => c.name) : null
 
@@ -440,8 +447,7 @@ const NewLoan = () => {
     if (!errors.regNo) errors.regNo = await regNoDuplicateError(form.vehicle.regNo)
     setVehicleErrors(errors)
     if (vehicleInfoHasErrors(errors)) {
-      setStep(1)
-      setRevealVehicleInfo((n) => n + 1)
+      openVehicleSection('vehicle')
       return false
     }
     return true
@@ -453,6 +459,54 @@ const NewLoan = () => {
     let message = validateVehicleInfo(vehicle, { vehicleTypes })[field] || ''
     if (field === 'regNo' && !message) message = await regNoDuplicateError(value)
     setVehicleErrors((current) => ({ ...current, [field]: message }))
+  }
+
+  // Registration and Insurance Details (utils/registrationInfo.js): both are
+  // required before the Loan step. A field's message shows once the user
+  // leaves it; all of a section's messages show when it is skipped past (Next,
+  // a section tab, the stepper, Submit), and follow the values as they are
+  // fixed. Save Draft never checks.
+  const [rcShown, setRcShown] = useState({})
+  const registrationProblems = validateRegistration(form.vehicle, { today: localToday() })
+  const insuranceProblems = validateInsurance(form.vehicle)
+  const shownRc = (section, problems) =>
+    Object.fromEntries(Object.entries(problems).filter(([field]) => rcShown[section] || rcShown[field]))
+  const rcErrors = {
+    ...shownRc('registration', registrationProblems),
+    ...shownRc('insurance', insuranceProblems),
+  }
+  const checkRcField = (field) => setRcShown((shown) => ({ ...shown, [field]: true }))
+  const resetVehicleChecks = () => {
+    setRcShown({})
+    setVehicleSection('vehicle')
+  }
+
+  const registrationAcceptable = async () => {
+    setRcShown((shown) => ({ ...shown, registration: true }))
+    const chassisOk = await chassisAcceptable()
+    if (chassisOk && !Object.values(registrationProblems).some(Boolean)) return true
+    openVehicleSection('registration')
+    return false
+  }
+  const insuranceAcceptable = () => {
+    setRcShown((shown) => ({ ...shown, insurance: true }))
+    if (!Object.values(insuranceProblems).some(Boolean)) return true
+    openVehicleSection('insurance')
+    return false
+  }
+  // Everything on the Vehicle step, stopping at the first part that is not done.
+  const vehicleStepAcceptable = async () =>
+    (await vehicleInfoAcceptable()) && (await registrationAcceptable()) && insuranceAcceptable()
+
+  // A section tab or a section's Next / Back button. Going back is always
+  // allowed; going forward needs the earlier sections complete.
+  const goToVehicleSection = async (section) => {
+    const order = ['vehicle', 'registration', 'insurance']
+    if (order.indexOf(section) > order.indexOf(vehicleSection)) {
+      if (!(await vehicleInfoAcceptable())) return
+      if (section === 'insurance' && !(await registrationAcceptable())) return
+    }
+    setVehicleSection(section)
   }
 
   // First Due Date (utils/firstDueDate.js): required and on or after the Loan
@@ -532,10 +586,12 @@ const NewLoan = () => {
   // Next on the Loan step goes to Review from either sub-tab once the First Due
   // Date and the chosen Guarantor / Referral forms are valid.
   const goNext = async () => {
-    if (step === 0 && !(await customerStepReady())) return
+    if (step === 0) {
+      if (!(await customerStepReady())) return
+      setVehicleSection('vehicle')
+    }
     if (step === 1) {
-      if (!(await vehicleInfoAcceptable())) return
-      if (!(await chassisAcceptable())) return
+      if (!(await vehicleStepAcceptable())) return
       setLoanSubTab('loan')
       setStep(2)
       return
@@ -544,13 +600,13 @@ const NewLoan = () => {
     setStep((s) => Math.min(s + 1, STEPS.length - 1))
   }
 
-  // The stepper may jump ahead; moving past the Vehicle step needs valid
-  // vehicle information and chassis number, going back never does.
+  // The stepper may jump ahead; moving past the Vehicle step needs complete
+  // Vehicle, Registration and Insurance Details, going back never does.
   const goToStep = async (target) => {
     if (target > 0 && !(await customerStepReady())) return
-    if (target > 1 && !(await vehicleInfoAcceptable())) return
-    if (target > 1 && !(await chassisAcceptable())) return
+    if (target > 1 && !(await vehicleStepAcceptable())) return
     if (target > 2 && !(firstDueAcceptable() && peopleAcceptable())) return
+    if (target === 1 && step !== 1) setVehicleSection('vehicle')
     setStep(target)
   }
 
@@ -564,6 +620,7 @@ const NewLoan = () => {
       setLoanSubTab('loan')
       return
     }
+    if (step === 2) setVehicleSection('vehicle')
     setStep((s) => Math.max(s - 1, 0))
   }
 
@@ -629,6 +686,7 @@ const NewLoan = () => {
       setFirstDueChecked(false)
       setFirstDueIncomplete(false)
       resetPersonChecks()
+      resetVehicleChecks()
       setExistingCustomer(null)
       setExistingCustomerAlert(false)
       setRegNoNotice('')
@@ -737,9 +795,19 @@ const NewLoan = () => {
       const chassisProblem = validateChassis(form.vehicle.chassisNo, form.vehicle.year).error
       if (chassisProblem) {
         setChassisError(chassisProblem)
-        setStep(1)
-        setRevealRegistration((n) => n + 1)
+        setRcShown((shown) => ({ ...shown, registration: true }))
+        openVehicleSection('registration')
         alert(chassisProblem)
+        return
+      }
+      if (Object.values(registrationProblems).some(Boolean)) {
+        setRcShown((shown) => ({ ...shown, registration: true }))
+        openVehicleSection('registration')
+        alert('Please complete the Registration Details.')
+        return
+      }
+      if (!insuranceAcceptable()) {
+        alert('Please complete the Insurance Details.')
         return
       }
 
@@ -831,6 +899,7 @@ const NewLoan = () => {
     setFirstDueChecked(false)
     setFirstDueIncomplete(false)
     resetPersonChecks()
+    resetVehicleChecks()
     setExistingCustomer(null)
     setExistingCustomerAlert(false)
     setRegNoNotice('')
@@ -852,6 +921,7 @@ const NewLoan = () => {
     setFirstDueChecked(false)
     setFirstDueIncomplete(false)
     resetPersonChecks()
+    resetVehicleChecks()
     setExistingCustomer(null)
     setExistingCustomerAlert(false)
     setRegNoNotice('')
@@ -996,18 +1066,15 @@ const NewLoan = () => {
               }}
               infoErrors={vehicleErrors}
               onInfoBlur={checkVehicleField}
-              onCheckInfo={async () => {
-                const errors = validateVehicleInfo(form.vehicle, { vehicleTypes })
-                if (!errors.regNo) errors.regNo = await regNoDuplicateError(form.vehicle.regNo)
-                setVehicleErrors(errors)
-                return !vehicleInfoHasErrors(errors)
-              }}
-              revealInfo={revealVehicleInfo}
+              section={vehicleSection}
+              onSection={goToVehicleSection}
+              rcErrors={rcErrors}
+              onRcBlur={checkRcField}
+              insuranceComplete={!Object.values(insuranceProblems).some(Boolean)}
               regNoNotice={regNoNotice}
               onFetchVehicle={handleFetchVehicle}
               chassisError={chassisError}
               onChassisBlur={checkChassisFormat}
-              revealRegistration={revealRegistration}
             />
           )}
           {step === 2 && (

@@ -83,6 +83,8 @@ export const findVehiclesByRegNo = async (regNo) => {
     `SELECT v.id AS vehicle_id, v.status, v.vehicle_type, v.subcategory, v.brand, v.model, v.variant, v.colour,
             v.manufacturing_year, v.fuel_type, v.vehicle_value, v.ownership_type,
             rc.registration_number, rc.chassis_number, rc.engine_number,
+            rc.location, rc.date_of_registration, rc.hypothecation, rc.existing_financier,
+            rc.tax_expiry, rc.insurance, rc.endorsement,
             c.id AS customer_id, c.personal->>'name' AS customer_name,
             (v.status <> 'SOLD' AND (
                NOT EXISTS (SELECT 1 FROM loans l WHERE l.vehicle_pk = v.pk)
@@ -116,6 +118,16 @@ export const findVehiclesByRegNo = async (regNo) => {
       ownershipType: row.ownership_type || "",
       chassisNo: row.chassis_number || "",
       engineNo: row.engine_number || "",
+      // Registration and Insurance Details, so a Re-Loan on a saved vehicle
+      // does not have to type them again.
+      rto: row.location || "",
+      regDate: String(row.date_of_registration || "").slice(0, 10),
+      financier: row.existing_financier && row.existing_financier !== "None" ? row.existing_financier : "",
+      nocStatus: row.endorsement?.nocStatus || "",
+      taxExpiry: String(row.tax_expiry || "").slice(0, 10),
+      insuranceCompany: row.insurance?.companyName || "",
+      policyNo: row.insurance?.policyNumber || "",
+      insuranceExpiry: String(row.insurance?.expiryDate || "").slice(0, 10),
     },
   }));
 };

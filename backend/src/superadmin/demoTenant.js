@@ -76,7 +76,18 @@ const seedSampleData = async (collector) => {
       },
       vehicle: { vehicleType: type, brand, model, colour: "Black", manufacturingYear: year, fuelType: "Petrol", vehicleValue, ownershipType: "New" },
       // A made-up but valid-format chassis number (no I, O or Q).
-      rc: { registrationNumber: `TN09DM${String(1000 + n)}`, chassisNumber: `MBLHA10EZ9DEMX${String(n).padStart(3, "0")}` },
+      rc: {
+        registrationNumber: `TN09DM${String(1000 + n)}`,
+        chassisNumber: `MBLHA10EZ9DEMX${String(n).padStart(3, "0")}`,
+        location: "TN-57 Dindigul",
+        dateOfRegistration: `${year}-01-15`,
+        engineNumber: `DEMOENG${String(n).padStart(4, "0")}`,
+        hypothecation: false,
+        existingFinancier: "None",
+        taxExpiry: addDays(today, 365),
+        insurance: { companyName: "New India Assurance", policyNumber: `DEMO-POL-${String(n).padStart(4, "0")}`, expiryDate: addDays(today, 180) },
+        endorsement: { enabled: false },
+      },
       loan: {
         vehicleAmount: vehicleValue,
         downPayment,

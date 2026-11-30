@@ -79,7 +79,12 @@ vehiclesRouter.get(
   "/chassis-check",
   asyncHandler(async (req, res) => {
     try {
-      await assertChassisAcceptable(req.query.chassis, req.query.year);
+      // On a Re-Loan the form names the customer and their vehicle number, so
+      // their own saved vehicle is not reported as a duplicate.
+      const { customerId, regNo } = req.query;
+      await assertChassisAcceptable(req.query.chassis, req.query.year, {
+        ownVehicle: customerId && regNo ? { customerId: String(customerId), regNo: String(regNo) } : null,
+      });
       res.json({ ok: true, error: "" });
     } catch (error) {
       if (!error.statusCode || error.statusCode >= 500) throw error;

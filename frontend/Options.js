@@ -104,6 +104,7 @@ export const RTO_LOCATIONS = [
   'TN-37 Coimbatore South',
   'TN-38 Coimbatore North',
   'TN-57 Dindigul',
+  'Other',
 ]
 
 export const FINANCIERS = [
