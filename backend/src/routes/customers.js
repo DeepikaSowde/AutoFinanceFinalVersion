@@ -11,6 +11,8 @@ import {
   updateCustomer,
 } from "../services/customerRepository.js";
 import { sanitizeCustomerPayload } from "../services/sanitize.js";
+import { addDocument, deleteDocument, documentKeys, getDocumentLink, getDocuments, removeFiles } from "../services/documentRepository.js";
+import { storageReady } from "../services/fileStorage.js";
 import { assertKycUploadContent } from "../services/kyc.js";
 import { findCustomersByIdentity } from "../services/existingRecords.js";
 import { assertReLoanAllowed } from "../services/reloanPolicy.js";
@@ -107,10 +109,13 @@ customersRouter.delete(
       }
     }
 
+    const files = await documentKeys(req.params.customerId);
+
     if (!(await deleteCustomer(req.params.customerId))) {
       return res.status(404).json({ error: "Customer not found." });
     }
 
+    await removeFiles(files);
     res.status(204).send();
   })
 );
@@ -131,5 +136,44 @@ customersRouter.post(
     }
 
     res.status(201).json(customer);
+  })
+);
+
+/* ---------- documents (Aadhaar, PAN, licence, voter ID, others) ---------- */
+
+// Unlike the customer record, documents need customers.view.
+customersRouter.get(
+  "/:customerId/documents",
+  requirePermission("customers.view"),
+  asyncHandler(async (req, res) => {
+    res.json({ storageReady: storageReady(), documents: await getDocuments(req.params.customerId) });
+  })
+);
+
+// Body: { kind, title?, file: { name, data } }.
+customersRouter.post(
+  "/:customerId/documents",
+  requirePermission("customers.add", "customers.edit", "loans.add", "reloan.add"),
+  asyncHandler(async (req, res) => {
+    res.status(201).json(await addDocument(req.params.customerId, req.body || {}, req.user));
+  })
+);
+
+// A link to view the file, valid for 5 minutes.
+customersRouter.get(
+  "/:customerId/documents/:documentId/link",
+  requirePermission("customers.view"),
+  asyncHandler(async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.json(await getDocumentLink(req.params.customerId, req.params.documentId));
+  })
+);
+
+customersRouter.delete(
+  "/:customerId/documents/:documentId",
+  requirePermission("customers.edit"),
+  asyncHandler(async (req, res) => {
+    await deleteDocument(req.params.customerId, req.params.documentId);
+    res.status(204).send();
   })
 );
