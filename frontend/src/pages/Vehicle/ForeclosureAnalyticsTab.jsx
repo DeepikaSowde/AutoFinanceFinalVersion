@@ -35,6 +35,7 @@ import {
 import { formatDate } from '../../utils/dateUtils';
 import { useVehicleImage } from '../../utils/vehicleImageHelper';
 import { nameMatches } from "../../utils/nameSearch";
+import { profitLossTrend } from '../../utils/profitLossTrend';
 
 // Helper for Indian Rupee formatting
 const formatINR = (val) => {
@@ -879,44 +880,11 @@ const ForeclosureAnalyticsTab = ({ allVehicles = [], rawRecords = [], onViewDeta
   // -------------------------------------------------------------
   // 6. PROFIT VS LOSS MONTHLY TREND (AREA/LINE CHART)
   // -------------------------------------------------------------
-  const trendData = useMemo(() => {
-    const monthMap = {};
-
-    filteredRecords
-      .filter((r) => r.isSold && r.saleDate)
-      .forEach((r) => {
-        const d = new Date(r.saleDate);
-        if (isNaN(d.getTime())) return;
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        const monthLabel = d.toLocaleDateString('en-IN', { month: 'short' });
-
-        if (!monthMap[key]) {
-          monthMap[key] = {
-            key,
-            month: monthLabel,
-            profit: 0,
-            loss: 0,
-            count: 0,
-          };
-        }
-
-        monthMap[key].profit += r.realizedProfit;
-        monthMap[key].loss += r.realizedLoss;
-        monthMap[key].count += 1;
-      });
-
-    const sortedKeys = Object.keys(monthMap).sort();
-    let result = sortedKeys.map((k) => monthMap[k]);
-
-    // Apply timeframe filter
-    if (trendTimeframe === 'Last 3 Months' && result.length > 3) {
-      result = result.slice(-3);
-    } else if (trendTimeframe === 'Last 6 Months' && result.length > 6) {
-      result = result.slice(-6);
-    }
-
-    return result;
-  }, [filteredRecords, trendTimeframe]);
+  // one entry per calendar month of the chosen period (utils/profitLossTrend)
+  const trendData = useMemo(
+    () => profitLossTrend(filteredRecords, trendTimeframe),
+    [filteredRecords, trendTimeframe]
+  );
 
   // -------------------------------------------------------------
   // 7. SALES DURATION BUCKETS (VERTICAL BAR CHART)
@@ -1374,7 +1342,16 @@ const ForeclosureAnalyticsTab = ({ allVehicles = [], rawRecords = [], onViewDeta
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
-                  <XAxis dataKey="month" stroke="#94A3B8" fontSize={11} tickLine={false} />
+                  {/* every month is labelled; slanted once they no longer fit */}
+                  <XAxis
+                    dataKey="month"
+                    stroke="#94A3B8"
+                    fontSize={11}
+                    tickLine={false}
+                    interval={trendData.length <= 24 ? 0 : 'preserveStartEnd'}
+                    padding={{ left: 12, right: 12 }}
+                    {...(trendData.length > 6 ? { angle: -35, textAnchor: 'end', height: 52 } : {})}
+                  />
                   <YAxis
                     stroke="#94A3B8"
                     fontSize={11}
