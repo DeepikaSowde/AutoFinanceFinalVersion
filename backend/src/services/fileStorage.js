@@ -15,13 +15,19 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export const LINK_SECONDS = 300;
 
-const settings = () => ({
-  endpoint: process.env.STORAGE_ENDPOINT,
-  bucket: process.env.STORAGE_BUCKET,
-  accessKeyId: process.env.STORAGE_ACCESS_KEY_ID,
-  secretAccessKey: process.env.STORAGE_SECRET_ACCESS_KEY,
-  region: process.env.STORAGE_REGION || "auto",
-});
+// Cloudflare R2's own names work too: R2_ACCOUNT_ID (gives the endpoint),
+// R2_BUCKET_NAME, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY.
+const settings = () => {
+  const env = process.env;
+  const r2Endpoint = env.R2_ACCOUNT_ID ? `https://${env.R2_ACCOUNT_ID.trim()}.r2.cloudflarestorage.com` : "";
+  return {
+    endpoint: (env.STORAGE_ENDPOINT || r2Endpoint || "").trim(),
+    bucket: (env.STORAGE_BUCKET || env.R2_BUCKET_NAME || "").trim(),
+    accessKeyId: (env.STORAGE_ACCESS_KEY_ID || env.R2_ACCESS_KEY_ID || "").trim(),
+    secretAccessKey: (env.STORAGE_SECRET_ACCESS_KEY || env.R2_SECRET_ACCESS_KEY || "").trim(),
+    region: env.STORAGE_REGION || "auto",
+  };
+};
 
 export const storageReady = () => {
   const s = settings();
