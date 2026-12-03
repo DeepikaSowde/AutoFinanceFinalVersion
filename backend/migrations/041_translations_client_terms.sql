@@ -1,0 +1,43 @@
+-- 041: the client's own Tamil for Investor ID, Overdue, Active, Balance,
+-- Opening Balance, Bank Transfer, Repayment History, Collection History, Due
+-- Date and Total Installments, everywhere they appear.
+-- Same sheet and keys as frontend/src/i18n/motolendTamil.js.
+
+INSERT INTO translations (sheet, english, tamil) VALUES
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Investor ID', 'முதலீட்டாளர் எண்'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Investor ID:', 'முதலீட்டாளர் எண்:'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Overdue', 'காலதாமதமானது'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'overdue', 'காலதாமதமானது'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'OVERDUE', 'காலதாமதமானது'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Overdue Loans', 'காலதாமதமானது'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Active', 'செயல்பாட்டில் உள்ளது'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Balance', 'மீதித் தொகை'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Opening Balance', 'தொடக்க இருப்புத் தொகை'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Bank Transfer', 'வங்கிப் பணப் பரிமாற்றம்'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Repayment History', 'திருப்பிச் செலுத்திய வரலாறு'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Collection History', 'வசூல் வரலாறு'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Due Date', 'செலுத்த வேண்டிய தேதி'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Total Installments', 'மொத்த தவணைகள்'),
+  ('MotoLend_Missing_Tamil_Translations.docx', '${n} Overdue', '${n} காலதாமதமானது'),
+  ('MotoLend_Missing_Tamil_Translations.docx', '3+ Overdue', '3+ காலதாமதமானது'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Overdue (${n})', 'காலதாமதமானது (${n})'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Active Loan:', 'செயல்பாட்டில் உள்ள கடன்:'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Total Active Deployed', 'செயல்பாட்டில் உள்ள கடன்களின் மொத்த வழங்கல் தொகை'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Total Active Outstanding', 'செயல்பாட்டில் உள்ள கடன்களின் மொத்த நிலுவைத் தொகை'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Active Loan Amount', 'செயல்பாட்டில் உள்ள கடன்களின் மொத்தத் தொகை'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'No matching active loans found.', 'பொருந்தக்கூடிய செயல்பாட்டில் உள்ள கடன்கள் எதுவும் இல்லை.'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Active Session', 'செயல்பாட்டில் உள்ள அமர்வு'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Active Referrers', 'செயல்பாட்டில் உள்ள பரிந்துரையாளர்கள்'),
+  ('MotoLend_Missing_Tamil_Translations.docx', '${name} – Opening Balance', '${name} – தொடக்க இருப்புத் தொகை'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Opening Balance Date', 'தொடக்க இருப்புத் தொகை தேதி'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Opening Balance Date:', 'தொடக்க இருப்புத் தொகை தேதி:'),
+  ('MotoLend_Missing_Tamil_Translations.docx', '✓ Opening Balance Frozen (Frozen Date:', '✓ தொடக்க இருப்புத் தொகை முடக்கப்பட்டது (முடக்கப்பட்ட தேதி:'),
+  ('MotoLend_Missing_Tamil_Translations.docx', '${name} added to Opening Balance list.', '${name} தொடக்க இருப்புத் தொகைப் பட்டியலில் சேர்க்கப்பட்டார்.'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Bank Transfer (NEFT/IMPS)', 'வங்கிப் பணப் பரிமாற்றம் (NEFT/IMPS)'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Collection & Repayment History', 'வசூல் மற்றும் திருப்பிச் செலுத்திய வரலாறு'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Collection History (${n})', 'வசூல் வரலாறு (${n})'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Installment Collection History', 'தவணை வசூல் வரலாறு'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Click to view collection history', 'வசூல் வரலாற்றைக் காண அழுத்தவும்'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Due Date — Earliest First', 'செலுத்த வேண்டிய தேதி — முதலில் செலுத்த வேண்டியவை'),
+  ('MotoLend_Missing_Tamil_Translations.docx', 'Days after due date before penalty starts.', 'அபராதம் தொடங்குவதற்கு முன், செலுத்த வேண்டிய தேதிக்குப் பிறகு வழங்கப்படும் நாட்கள்.')
+ON CONFLICT (sheet, english) DO UPDATE SET tamil = EXCLUDED.tamil, updated_at = now();
