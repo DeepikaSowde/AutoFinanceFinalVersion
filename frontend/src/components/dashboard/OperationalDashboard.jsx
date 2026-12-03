@@ -336,26 +336,26 @@ const OperationalDashboard = ({
             <p className="text-xs text-slate-500">Total Loans</p>
             <p className="text-2xl font-bold text-slate-900">{dashboardOnlyData.totalLoans.toLocaleString('en-IN')}</p>
           </div>
-          <div className="grid content-center gap-2 sm:grid-cols-2">
+          <div className="grid min-w-0 content-center gap-2 min-[1800px]:grid-cols-2">
             {loanDistribution.map((item) => (
-              <div key={item.name} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2.5">
+              <div key={item.name} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2.5">
                 <span className="flex min-w-0 items-center gap-2 text-xs text-slate-600">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
-                  <span className="truncate">{item.name}</span>
+                  <span className="min-w-0 break-words leading-snug">{item.name}</span>
                 </span>
                 <span className="ml-2 font-semibold text-slate-800">{item.value.toLocaleString('en-IN')}</span>
               </div>
             ))}
-            <div className="mt-2 border-t border-slate-100 pt-3 sm:col-span-2">
-              <div className="mb-2 flex items-center justify-between">
+            <div className="mt-2 border-t border-slate-100 pt-3 min-[1800px]:col-span-2">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2">
                 <h3 className="text-sm font-semibold text-slate-700">Vehicle Type</h3>
-                <span className="text-xs text-slate-400">{totalVehicleLoans.toLocaleString('en-IN')} loans</span>
+                <span className="text-xs text-slate-400 whitespace-nowrap">{`${totalVehicleLoans.toLocaleString('en-IN')} loans`}</span>
               </div>
               <div className="space-y-2">
                 {dashboardOnlyData.vehicleCounts.map((item) => {
                   return (
                     <div key={item.name} className="flex items-center gap-3 text-xs">
-                      <span className="w-24 shrink-0 text-slate-500">{item.name}</span>
+                      <span className="min-w-0 flex-1 text-slate-500 leading-snug">{item.name}</span>
                       <span className="ml-auto font-semibold text-slate-700">{item.value}</span>
                     </div>
                   );

@@ -30,8 +30,8 @@ const ExpenseBreakdownChart = ({ data, total }) => {
       <div className="flex items-center justify-between mb-4 shrink-0">
         <h3 className="text-base font-bold text-slate-800">Expense Overview</h3>
       </div>
-      <div className="flex-1 flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center justify-between min-h-0">
-        <div className="h-44 w-44 sm:h-48 sm:w-48 relative shrink-0 mx-auto sm:mx-0 lg:mx-auto xl:mx-0">
+      <div className="flex-1 flex flex-col sm:flex-row lg:flex-col 2xl:flex-row items-center justify-between min-h-0">
+        <div className="h-44 w-44 sm:h-48 sm:w-48 lg:h-40 lg:w-40 2xl:h-48 2xl:w-48 relative shrink-0 mx-auto sm:mx-0 lg:mx-auto 2xl:mx-0">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
@@ -57,22 +57,22 @@ const ExpenseBreakdownChart = ({ data, total }) => {
           </div>
         </div>
         
-        <div className="flex-1 w-full mt-3 sm:mt-0 sm:ml-6 lg:mt-3 lg:ml-0 xl:mt-0 xl:ml-6 overflow-y-auto pr-1 max-h-[140px] lg:max-h-[120px] xl:max-h-[140px]">
+        <div className="flex-1 w-full min-w-0 min-h-0 mt-3 sm:mt-0 sm:ml-6 lg:mt-3 lg:ml-0 2xl:mt-0 2xl:ml-4 overflow-y-auto pr-1 max-h-[140px] lg:max-h-[110px] 2xl:max-h-[220px]">
           <div className="space-y-2.5">
             {data.map((item, index) => {
               const percentage = total > 0 ? ((item.value / total) * 100).toFixed(1) : 0;
               return (
-                <div key={index} className="flex items-start justify-between text-xs w-full gap-2">
-                  <div className="flex items-start gap-2 flex-1 min-w-0">
-                    <div 
-                      className="h-2 w-2 rounded-full shrink-0 mt-1" 
-                      style={{ backgroundColor: COLORS[index % COLORS.length] }} 
+                <div key={index} className="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5 text-xs w-full">
+                  <div className="flex items-start gap-2 flex-1 basis-[120px] min-w-0">
+                    <div
+                      className="h-2 w-2 rounded-full shrink-0 mt-1"
+                      style={{ backgroundColor: COLORS[index % COLORS.length] }}
                     />
-                    <span className="text-slate-600 break-words leading-tight" title={item.name}>{item.name}</span>
+                    <span className="min-w-0 text-slate-600 break-words leading-snug" title={item.name}>{item.name}</span>
                   </div>
-                  <div className="flex items-center justify-end gap-2.5 shrink-0 ml-2">
-                    <span className="text-slate-400 text-right">{percentage}%</span>
-                    <span className="font-medium text-slate-800 text-right">{formatCurrency(item.value)}</span>
+                  <div className="flex items-center gap-2.5 shrink-0 ml-auto">
+                    <span className="text-slate-400">{percentage}%</span>
+                    <span className="font-medium text-slate-800">{formatCurrency(item.value)}</span>
                   </div>
                 </div>
               );

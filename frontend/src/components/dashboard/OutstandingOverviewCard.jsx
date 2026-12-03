@@ -34,12 +34,12 @@ const OutstandingOverviewCard = ({ data }) => {
         <p className="text-xs text-slate-500 mt-0.5">Total Outstanding</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 flex-1 items-center min-h-0">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-x-6 gap-y-4 flex-1 items-center min-h-0">
         <div className="space-y-3">
           {items.map((item, idx) => (
-            <div key={idx} className="flex justify-between items-center text-sm">
-              <span className="text-slate-600 truncate mr-2">{item.label}</span>
-              <span className="font-medium text-slate-800 shrink-0">{formatCurrency(item.value)}</span>
+            <div key={idx} className="flex flex-wrap justify-between items-center gap-x-2 text-sm">
+              <span className="text-slate-600 leading-snug">{item.label}</span>
+              <span className="font-medium text-slate-800 shrink-0 ml-auto">{formatCurrency(item.value)}</span>
             </div>
           ))}
         </div>
@@ -48,9 +48,9 @@ const OutstandingOverviewCard = ({ data }) => {
           <div className="space-y-3.5 mt-2 md:mt-0">
             {items.map((item, idx) => (
               <div key={idx} className="w-full">
-                <div className="flex justify-between items-center text-xs mb-1">
-                  <span className="text-slate-600 truncate mr-1">{item.label}</span>
-                  <span className="text-slate-800 font-medium shrink-0">{formatCurrency(item.value)}</span>
+                <div className="flex flex-wrap justify-between items-center gap-x-1 text-xs mb-1">
+                  <span className="text-slate-600 leading-snug">{item.label}</span>
+                  <span className="text-slate-800 font-medium shrink-0 ml-auto">{formatCurrency(item.value)}</span>
                 </div>
                 <div className="w-full bg-slate-100 rounded-full h-1.5">
                   <div 

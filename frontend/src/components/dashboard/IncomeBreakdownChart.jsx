@@ -57,20 +57,20 @@ const IncomeBreakdownChart = ({ data, total }) => {
           </div>
         </div>
         
-        <div className="flex-1 w-full mt-4 md:mt-0 md:ml-6 overflow-y-auto pr-1 max-h-[220px]">
+        <div className="flex-1 w-full min-w-0 mt-4 md:mt-0 md:ml-4 overflow-y-auto pr-1 max-h-[220px]">
           <div className="space-y-3">
             {data.map((item, index) => {
               const percentage = total > 0 ? ((item.value / total) * 100).toFixed(1) : 0;
               return (
-                <div key={index} className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div 
-                      className="h-2 w-2 rounded-full shrink-0" 
-                      style={{ backgroundColor: COLORS[index % COLORS.length] }} 
+                <div key={index} className="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5 text-xs w-full">
+                  <div className="flex items-start gap-2 flex-1 basis-[120px] min-w-0">
+                    <div
+                      className="h-2 w-2 rounded-full shrink-0 mt-1"
+                      style={{ backgroundColor: COLORS[index % COLORS.length] }}
                     />
-                    <span className="text-slate-600 truncate max-w-[120px]" title={item.name}>{item.name}</span>
+                    <span className="min-w-0 text-slate-600 break-words leading-snug" title={item.name}>{item.name}</span>
                   </div>
-                  <div className="flex items-center gap-3 shrink-0 ml-2">
+                  <div className="flex items-center gap-2.5 shrink-0 ml-auto">
                     <span className="text-slate-400">{percentage}%</span>
                     <span className="font-medium text-slate-800">{formatCurrency(item.value)}</span>
                   </div>

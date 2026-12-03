@@ -38,7 +38,7 @@ const ChitOverviewCard = ({ data }) => {
   return (
     <div className="bg-white rounded-xl p-5 border border-slate-100 shadow-sm flex flex-col h-[360px] min-h-[360px] col-span-1 lg:col-span-4 w-full min-w-0">
       {/* Header */}
-      <div className="flex items-center justify-between mb-3 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3 shrink-0">
         <div className="flex items-center gap-2">
           <div className="h-8 w-8 rounded-full bg-emerald-50 flex items-center justify-center shrink-0">
             <Users className="h-4 w-4 text-emerald-700" strokeWidth={1.8} />
@@ -67,7 +67,7 @@ const ChitOverviewCard = ({ data }) => {
           <div className="grid grid-cols-3 gap-2 shrink-0 py-2 border-b border-slate-100">
             {/* 1. Chit Income */}
             <div className="flex flex-col min-w-0">
-              <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider truncate flex items-center gap-1">
+              <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider leading-snug flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#006052] shrink-0" />
                 Chit Income
               </span>
@@ -78,7 +78,7 @@ const ChitOverviewCard = ({ data }) => {
 
             {/* 2. Chit Expense */}
             <div className="flex flex-col min-w-0 border-x border-slate-100 px-2">
-              <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider truncate flex items-center gap-1">
+              <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider leading-snug flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-rose-600 shrink-0" />
                 Chit Expense
               </span>
@@ -89,7 +89,7 @@ const ChitOverviewCard = ({ data }) => {
 
             {/* 3. Total Transactions (Full Label, No abbreviation) */}
             <div className="flex flex-col min-w-0 pl-1 text-right">
-              <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider truncate">
+              <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider leading-snug">
                 Total Transactions
               </span>
               <span className="text-xs sm:text-sm font-bold text-slate-800 truncate mt-0.5">
