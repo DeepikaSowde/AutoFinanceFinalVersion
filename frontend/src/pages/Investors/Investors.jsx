@@ -489,7 +489,7 @@ const Investors = () => {
             </FormSection>
             <FormSection title="Investment Details">
               <FormField label="Investment Amount" required><input type="number" min="0" value={form.investmentAmount || ''} onChange={(e) => updateForm("investmentAmount", e.target.value)} className={inputClass} /></FormField>
-              <FormField label="Amount Transfer Mode" required><select value={form.transferMode || 'Bank Transfer'} onChange={(e) => updateForm("transferMode", e.target.value)} className={inputClass}>{["Bank Transfer", "UPI", "Cheque", "Cash"].map((mode) => <option key={mode}>{mode}</option>)}</select></FormField>
+              <FormField label="Amount Transfer Mode" required><select value={form.transferMode || 'Bank Transfer'} onChange={(e) => updateForm("transferMode", e.target.value)} className={inputClass}>{["Bank Transfer", "UPI", "Cheque", "Cash"].map((mode) => <option key={mode} value={mode}>{mode}</option>)}</select></FormField>
               <FormField label="Investment Date" required><input type="date" value={form.investmentDate || new Date().toISOString().slice(0, 10)} onChange={(e) => updateForm("investmentDate", e.target.value)} className={inputClass} /></FormField>
             </FormSection>
             {formError && <p className="text-[15px] font-medium text-red-600 bg-red-50 p-3 rounded-lg border border-red-100">{formError}</p>}
@@ -511,7 +511,7 @@ const Investors = () => {
             </div>
             <div className="space-y-4 pt-2">
               <FormField label="Investment Amount" required><input type="number" min="1" value={form.investmentAmount || ''} onChange={(e) => updateForm("investmentAmount", e.target.value)} className={inputClass} autoFocus /></FormField>
-              <FormField label="Transfer Mode" required><select value={form.transferMode || 'Bank Transfer'} onChange={(e) => updateForm("transferMode", e.target.value)} className={inputClass}>{["Bank Transfer", "UPI", "Cheque", "Cash"].map((mode) => <option key={mode}>{mode}</option>)}</select></FormField>
+              <FormField label="Transfer Mode" required><select value={form.transferMode || 'Bank Transfer'} onChange={(e) => updateForm("transferMode", e.target.value)} className={inputClass}>{["Bank Transfer", "UPI", "Cheque", "Cash"].map((mode) => <option key={mode} value={mode}>{mode}</option>)}</select></FormField>
               <FormField label="Investment Date" required><input type="date" value={form.investmentDate || new Date().toISOString().slice(0, 10)} onChange={(e) => updateForm("investmentDate", e.target.value)} className={inputClass} /></FormField>
             </div>
             {formError && <p className="text-[15px] font-medium text-red-600 bg-red-50 p-3 rounded-lg border border-red-100">{formError}</p>}

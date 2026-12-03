@@ -68,8 +68,13 @@ const translateTextNode = (node) => {
   if (current !== tamil) node.nodeValue = tamil;
 };
 
+// A textarea's typed text is never touched, but its placeholder is interface
+// wording like any other.
+const isAttributeSkipped = (element) =>
+  element.tagName === 'TEXTAREA' ? Boolean(element.closest(SKIP_SELECTOR)) : isSkipped(element);
+
 const translateAttribute = (element, name) => {
-  if (!element.hasAttribute(name) || isSkipped(element)) return;
+  if (!element.hasAttribute(name) || isAttributeSkipped(element)) return;
   const current = element.getAttribute(name);
   const records = attributeRecords.get(element) || {};
   const record = records[name];

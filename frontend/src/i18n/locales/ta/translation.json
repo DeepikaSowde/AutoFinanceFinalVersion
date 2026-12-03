@@ -43,7 +43,7 @@
   "common": {
   "yes": "ஆம்",
   "no": "இல்லை",
-  "mobileNumber": "மொபைல் எண்",
+  "mobileNumber": "கைப்பேசி எண்",
   "profession": "தொழில்",
   "address": "முகவரி",
   "areaLocality": "பகுதி / வட்டாரம்",
@@ -60,7 +60,7 @@
   "upload": "பதிவேற்று",
   "days": "நாட்கள்",
   "amount": "தொகை",
-  "enterMobileNumber": "10 இலக்க மொபைல் எண்ணை உள்ளிடவும்"
+  "enterMobileNumber": "10 இலக்க கைப்பேசி எண்ணை உள்ளிடவும்"
 },
     "guarantor": {
     "required": "உத்தரவாததாரர் தேவையா?",
@@ -92,7 +92,7 @@
     "details": "வாடிக்கையாளர் விவரங்கள்",
     "applicationDate": "விண்ணப்ப தேதி",
     "name": "வாடிக்கையாளர் பெயர்",
-    "mobileNumber": "மொபைல் எண்",
+    "mobileNumber": "கைப்பேசி எண்",
     "profession": "தொழில்",
     "residenceType": "வசிக்கும் வகை",
     "address": "முகவரி",

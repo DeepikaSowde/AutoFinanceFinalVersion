@@ -1429,7 +1429,7 @@ export default function LoanDetailsView({ loanId: propLoanId, customerId: propCu
                   Loan Repayment Schedule
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Detailed installment schedule and payment statuses for {effectiveLoanId}. Click any installment to view collection history.
+                  {`Detailed installment schedule and payment statuses for ${effectiveLoanId}. Click any installment to view collection history.`}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -1553,12 +1553,12 @@ export default function LoanDetailsView({ loanId: propLoanId, customerId: propCu
                   <span>Collection &amp; Repayment History</span>
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Complete ledger of payments and collections received for loan {effectiveLoanId}
+                  {`Complete ledger of payments and collections received for loan ${effectiveLoanId}`}
                 </p>
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1 rounded-full">
-                  {loanPayments.length} payment{loanPayments.length === 1 ? "" : "s"} recorded
+                  {`${loanPayments.length} payment${loanPayments.length === 1 ? "" : "s"} recorded`}
                 </span>
               </div>
             </div>
@@ -1780,7 +1780,7 @@ export default function LoanDetailsView({ loanId: propLoanId, customerId: propCu
                     )}
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Penalty summary per installment for {effectiveLoanId}
+                    {`Penalty summary per installment for ${effectiveLoanId}`}
                   </p>
                 </div>
               </div>
@@ -1922,7 +1922,7 @@ export default function LoanDetailsView({ loanId: propLoanId, customerId: propCu
                           <span className="font-bold text-slate-800">{formatDate(activeInst.dueDate)}</span>
                         </div>
                         <div>
-                          <span className="text-slate-500 block">{getRepaymentColumnLabel(loan.paymentFrequency || loanRecord?.paymentFrequency)} Due</span>
+                          <span className="text-slate-500 block">{`${getRepaymentColumnLabel(loan.paymentFrequency || loanRecord?.paymentFrequency)} Due`}</span>
                           <span className="font-bold text-slate-800">{formatCurrency(activeInst.emi)}</span>
                         </div>
                         <div>
