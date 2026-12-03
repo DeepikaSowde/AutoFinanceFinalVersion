@@ -717,7 +717,7 @@ const VehicleTab = ({
 
               </Field>
 
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+              <div className="ta-two grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
 
                 <Field label={t("vehicle.existingFinancier")} required={hypothecated} error={rcErrors.financier}>
 
@@ -801,7 +801,7 @@ const VehicleTab = ({
       {activeSection === "insurance" && (
         <SectionCard title={t("vehicle.insurance.title")}>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="ta-two grid grid-cols-1 gap-3 md:grid-cols-3">
 
             <Field label={t("vehicle.taxExpiry")} required error={rcErrors.taxExpiry}>
               <Input

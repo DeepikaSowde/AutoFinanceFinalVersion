@@ -969,7 +969,7 @@ const NewLoan = () => {
 
       <div className="flex flex-col flex-1 min-h-0 rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden">
         {/* Header: Title on Left, Chain Stepper on Right */}
-        <div className="shrink-0 px-4 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white">
+        <div className="shrink-0 px-4 py-2.5 sm:px-5 sm:py-3 ta-flow border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white">
           <div>
             <h1 className="text-base sm:text-lg font-bold text-[#0F1E36] tracking-tight leading-tight">{t(current.titleKey)}</h1>
             <p className="text-xs text-slate-500 leading-tight mt-0.5">{t(current.subtitleKey)}</p>
@@ -1104,7 +1104,7 @@ const NewLoan = () => {
         </div>
 
         {/* Bottom Action Bar: Consistently positioned at the bottom */}
-        <div className="flex shrink-0 items-center justify-between border-t border-slate-200 px-4 py-2.5 sm:px-5 sm:py-3 bg-slate-50">
+        <div className="ta-flow flex shrink-0 items-center justify-between border-t border-slate-200 px-4 py-2.5 sm:px-5 sm:py-3 bg-slate-50">
           <div>
             {!isFirst && (
               <button type="button" onClick={goBack} className={`${outlineBtn} inline-flex items-center justify-center gap-1.5 py-1.5 px-3.5 text-xs sm:text-sm`}>
@@ -1113,7 +1113,7 @@ const NewLoan = () => {
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="ta-flow flex items-center justify-end gap-2 ml-auto">
             {isLast && (
               <label className="flex items-center gap-1.5 text-xs text-slate-600 mr-2">
                 <input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} className="h-3.5 w-3.5 accent-emerald-700" />
@@ -1169,7 +1169,7 @@ const NewLoan = () => {
                         {d.customerName || 'Unnamed customer'}
                         <span className="ml-2 text-xs font-normal text-slate-500">{d.id}{d.id === draftId ? ' · open now' : ''}</span>
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p data-tamil-context="drafts" className="text-xs text-slate-500">
                         {d.mobileNumber || 'No mobile'} · saved {new Date(d.updatedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                         {d.updatedBy ? ` by ${d.updatedBy}` : ''}
                       </p>

@@ -210,7 +210,7 @@ export const UploadButton = ({ label, file, onFile, accept = 'image/*,.pdf', dis
         type="button"
         disabled={disabled}
         onClick={() => ref.current?.click()}
-        className="flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:border-emerald-600 hover:text-emerald-800 disabled:cursor-not-allowed disabled:text-slate-400 sm:text-sm"
+        className="ta-wrap flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:border-emerald-600 hover:text-emerald-800 disabled:cursor-not-allowed disabled:text-slate-400 sm:text-sm"
       >
         <Icon className="h-4 w-4" />
         {label}

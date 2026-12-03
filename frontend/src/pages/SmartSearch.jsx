@@ -468,10 +468,10 @@ export default function SmartSearch() {
         ========================================================================= */}
         <div className="bg-white rounded-xl border border-[#E5E7EB] p-3 sm:p-3.5 shadow-2xs space-y-2.5">
           {/* Main Filters Row: 5 Inputs + Apply + Reset in One Row on Desktop */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2 sm:gap-2.5 items-end">
+          <div className="ta-filters grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2 sm:gap-2.5 items-end">
             {/* 1. Customer Status */}
             <div>
-              <label className="block text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#252525] mb-1 truncate">
+              <label className="block text-[10px] sm:text-[11px] ta-wrap font-bold uppercase tracking-wider text-[#252525] mb-1 truncate">
                 Customer Status
               </label>
               <select
@@ -487,7 +487,7 @@ export default function SmartSearch() {
 
             {/* 2. Loan Status */}
             <div>
-              <label className="block text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#252525] mb-1 truncate">
+              <label className="block text-[10px] sm:text-[11px] ta-wrap font-bold uppercase tracking-wider text-[#252525] mb-1 truncate">
                 Loan Status
               </label>
               <select
@@ -506,7 +506,7 @@ export default function SmartSearch() {
 
             {/* 3. Installment Due Date */}
             <div>
-              <label className="block text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#252525] mb-1 truncate">
+              <label className="block text-[10px] sm:text-[11px] ta-wrap font-bold uppercase tracking-wider text-[#252525] mb-1 truncate">
                 Due Date
               </label>
               <input
@@ -519,7 +519,7 @@ export default function SmartSearch() {
 
             {/* 4. Vehicle Type */}
             <div>
-              <label className="block text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#252525] mb-1 truncate">
+              <label className="block text-[10px] sm:text-[11px] ta-wrap font-bold uppercase tracking-wider text-[#252525] mb-1 truncate">
                 Vehicle Type
               </label>
               <select
@@ -536,7 +536,7 @@ export default function SmartSearch() {
 
             {/* 5. Payment Frequency */}
             <div>
-              <label className="block text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#252525] mb-1 truncate">
+              <label className="block text-[10px] sm:text-[11px] ta-wrap font-bold uppercase tracking-wider text-[#252525] mb-1 truncate">
                 Payment Frequency
               </label>
               <select

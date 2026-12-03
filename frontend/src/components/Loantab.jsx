@@ -667,7 +667,7 @@ const LoanTab = ({
                       translationKey="options.tenureUnits"
                       value={data.tenureUnit}
                       onChange={(e) => onChange('tenureUnit', e.target.value)}
-                      className="h-8 text-xs"
+                      className="ta-unit h-8 text-xs"
                     />
                   </div>
                 </Field>
