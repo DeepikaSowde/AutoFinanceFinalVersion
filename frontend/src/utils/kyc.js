@@ -29,15 +29,28 @@ const verhoeffValid = (digits) => {
 // Spaces (e.g. "3837 9374 2974") are allowed while typing and removed.
 export const normalizeAadhaar = (value) => String(value ?? '').replace(/\s+/g, '')
 
-export const AADHAAR_ERROR = 'Please enter a valid 12-digit Aadhaar number.'
+// Two separate checks with their own messages: the shape of the number, then
+// its check digit. Neither asks UIDAI whether the number was ever issued.
+export const AADHAAR_ERRORS = {
+  length: 'Aadhaar number must be exactly 12 digits.',
+  start: 'Aadhaar number cannot start with 0 or 1.',
+  checksum: 'This Aadhaar number is not valid. Check each digit against the Aadhaar card.',
+}
+
+// 12 digits, and Aadhaar never starts with 0 or 1.
+export const aadhaarFormatError = (digits) => {
+  if (!/^\d{12}$/.test(digits)) return AADHAAR_ERRORS.length
+  if (/^[01]/.test(digits)) return AADHAAR_ERRORS.start
+  return ''
+}
+
+// The last digit is a Verhoeff check digit (catches typos and made-up numbers).
+export const hasValidAadhaarChecksum = (digits) => verhoeffValid(digits)
 
 export const validateAadhaar = (value) => {
   const digits = normalizeAadhaar(value)
   if (!digits) return ''
-  // 12 digits; Aadhaar never starts with 0 or 1; the last digit is a
-  // Verhoeff check digit (catches typos and made-up numbers like 000000000000).
-  if (!/^[2-9]\d{11}$/.test(digits) || !verhoeffValid(digits)) return AADHAAR_ERROR
-  return ''
+  return aadhaarFormatError(digits) || (hasValidAadhaarChecksum(digits) ? '' : AADHAAR_ERRORS.checksum)
 }
 
 // "XXXX XXXX 2974" — only the last 4 digits are ever shown once entered.

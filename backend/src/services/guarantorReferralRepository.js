@@ -7,6 +7,7 @@
 
 import { query, withTransaction } from "../db/connection.js";
 import { currentTenantId } from "../db/tenantContext.js";
+import { aadhaarError, normalizeAadhaar } from "./kyc.js";
 import { getReferrals, insertCommission } from "./referralRepository.js";
 
 const pad = (number, length = 5) => String(number).padStart(length, "0");
@@ -187,9 +188,7 @@ const cleanPerson = (input = {}) => {
   const fullName = String(input.fullName || input.name || "").trim();
   // Kept as the 10-digit mobile number, without a country code.
   const phone = normalizePhone(input.phone || input.mobile);
-  const aadhaarNumber = String(input.aadhaarNumber || input.aadhaarNo || "").replace(/\D/g, "");
-
-  if (aadhaarNumber && aadhaarNumber.length !== 12) throw httpError("Aadhaar number must be 12 digits.");
+  const aadhaarNumber = normalizeAadhaar(input.aadhaarNumber || input.aadhaarNo);
 
   return {
     fullName,
@@ -202,6 +201,14 @@ const cleanPerson = (input = {}) => {
     aadhaarFile: cleanFile(input.aadhaarFile),
     additionalDocs: cleanDocs(input.additionalDocs),
   };
+};
+
+// Checked whenever a number is new or changed; one already on file is left as
+// it is, so older records stay usable.
+const assertAadhaar = (value, saved = "") => {
+  if (!value || value === saved) return;
+  const message = aadhaarError(value);
+  if (message) throw httpError(message);
 };
 
 const insertPerson = async (client, person, user) => {
@@ -239,6 +246,7 @@ const insertPerson = async (client, person, user) => {
 
 export const createGuarantorReferral = async (input = {}, user) => {
   const person = cleanPerson(input);
+  assertAadhaar(person.aadhaarNumber);
   const { id } = await withTransaction((client) => insertPerson(client, person, user));
 
   return getGuarantorReferralById(id);
@@ -357,6 +365,7 @@ export const linkPersonToLoan = async (input = {}, user) => {
     if (type === "Referral") assertValidCommission(input.commission, loan.loan_amount);
     let row = await findPerson(client, input.person || {}, person);
     let ref;
+    assertAadhaar(person.aadhaarNumber, row?.aadhaar_number);
 
     if (row) {
       await mergePerson(client, row, person);

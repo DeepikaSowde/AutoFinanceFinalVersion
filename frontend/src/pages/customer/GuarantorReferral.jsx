@@ -55,6 +55,7 @@ const formatAadhaarDisplay = (val) => {
 
 import { formatDate } from "../../utils/dateUtils";
 import { nameMatches } from "../../utils/nameSearch";
+import { validateAadhaar } from "../../utils/kyc";
 
 const formatAddedDate = (dateString) => formatDate(dateString);
 
@@ -265,8 +266,8 @@ const GuarantorReferral = () => {
     const cleanAadhaar = formData.aadhaarNumber.trim();
     if (!cleanAadhaar) {
       newErrors.aadhaarNumber = "Aadhaar number is required";
-    } else if (cleanAadhaar.length !== 12) {
-      newErrors.aadhaarNumber = "Aadhaar number must be exactly 12 digits";
+    } else if (validateAadhaar(cleanAadhaar)) {
+      newErrors.aadhaarNumber = validateAadhaar(cleanAadhaar);
     }
 
     setErrors(newErrors);

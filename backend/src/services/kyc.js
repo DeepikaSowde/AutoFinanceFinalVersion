@@ -27,10 +27,28 @@ const verhoeffValid = (digits) => {
 
 export const normalizeAadhaar = (value) => String(value ?? "").replace(/\s+/g, "");
 
+// Two separate checks with their own messages: the shape of the number, then
+// its check digit. Neither asks UIDAI whether the number was ever issued.
+export const AADHAAR_ERRORS = {
+  length: "Aadhaar number must be exactly 12 digits.",
+  start: "Aadhaar number cannot start with 0 or 1.",
+  checksum: "This Aadhaar number is not valid. Check each digit against the Aadhaar card.",
+};
+
+// 12 digits, and Aadhaar never starts with 0 or 1.
+export const aadhaarFormatError = (digits) => {
+  if (!/^\d{12}$/.test(digits)) return AADHAAR_ERRORS.length;
+  if (/^[01]/.test(digits)) return AADHAAR_ERRORS.start;
+  return "";
+};
+
+// The last digit is a Verhoeff check digit (catches typos and made-up numbers).
+export const hasValidAadhaarChecksum = (digits) => verhoeffValid(digits);
+
 export const aadhaarError = (value) => {
   const digits = normalizeAadhaar(value);
   if (!digits) return "";
-  return /^[2-9]\d{11}$/.test(digits) && verhoeffValid(digits) ? "" : "Please enter a valid 12-digit Aadhaar number.";
+  return aadhaarFormatError(digits) || (hasValidAadhaarChecksum(digits) ? "" : AADHAAR_ERRORS.checksum);
 };
 
 export const DL_RULES = {

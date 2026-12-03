@@ -6,6 +6,7 @@
 
 import { query, withTransaction } from "../db/connection.js";
 import { currentTenantId } from "../db/tenantContext.js";
+import { aadhaarError, normalizeAadhaar } from "./kyc.js";
 
 const roundMoney = (value) => {
   const number = Number(value);
@@ -208,6 +209,12 @@ const validateInvestor = (input) => {
     throw new InvestorError("Enter a valid PAN.");
   }
 
+  // optional, but checked when filled in
+  const aadhaarMessage = aadhaarError(input?.investment?.aadhaar);
+  if (aadhaarMessage) {
+    throw new InvestorError(aadhaarMessage);
+  }
+
   if (
     input?.bankDetails?.ifsc &&
     !/^[A-Z]{4}0[A-Z0-9]{6}$/i.test(String(input.bankDetails.ifsc).trim())
@@ -407,6 +414,12 @@ export const createInvestorEntry = async (input = {}) => {
     throw new InvestorError("Enter a valid PAN.");
   }
 
+  // optional, but checked when filled in; saved without spaces
+  const aadhaarMessage = aadhaarError(input.aadhaar);
+  if (aadhaarMessage) {
+    throw new InvestorError(aadhaarMessage);
+  }
+
   const investorId = await withTransaction(async (client) => {
     if (origin === "Opening") {
       const frozen = await client.query("SELECT value FROM app_settings WHERE key = 'opening_freeze' AND tenant_id = $1", [
@@ -434,7 +447,7 @@ export const createInvestorEntry = async (input = {}) => {
         }),
         JSON.stringify({
           origin,
-          aadhaar: String(input.aadhaar || "").trim(),
+          aadhaar: normalizeAadhaar(input.aadhaar),
           initialAmount: roundMoney(amount),
           investmentDate: input.date,
         }),
