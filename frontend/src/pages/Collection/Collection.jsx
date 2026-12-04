@@ -1237,7 +1237,7 @@ const Collection = () => {
       </div>
 
       {/* SEGMENTED SWITCH & FILTERS ROW */}
-      <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center mb-5 sm:mb-6 gap-3 sm:gap-4 shrink-0">
+      <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center mb-5 sm:mb-6 gap-3 sm:gap-4 shrink-0 ta-tabs">
         <div className="flex w-full sm:w-auto bg-slate-100 p-1 rounded-xl shadow-2xs border border-slate-200 shrink-0 overflow-x-auto">
           <button
             onClick={() => setActiveTab("Today")}

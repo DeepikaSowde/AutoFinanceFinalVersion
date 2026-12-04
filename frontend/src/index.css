@@ -105,6 +105,17 @@ html[lang='ta'] .ta-table .ta-actions button {
   }
 }
 
+/* the overdue filters move under the tabs when they do not fit beside them */
+@media (min-width: 40rem) {
+  html[lang='ta'] .ta-tabs {
+    flex-wrap: wrap;
+  }
+
+  html[lang='ta'] .ta-tabs > div:first-child {
+    max-width: 100%;
+  }
+}
+
 /* narrower windows: the search takes its own row under the title */
 @media (min-width: 48rem) and (max-width: 79.98rem) {
   html[lang='ta'] .ta-head {
