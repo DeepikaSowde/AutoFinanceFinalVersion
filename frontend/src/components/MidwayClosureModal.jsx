@@ -723,20 +723,20 @@ export default function MidwayClosureModal({
                       <div className="grid grid-cols-3 gap-2">
                         {/* KPI 1: Principal Outstanding */}
                         <div className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs text-center flex flex-col justify-between">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block truncate">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block truncate ta-lines">
                             Principal Outstanding
                           </span>
                           <p className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">
                             {formatCurrency(loanDetails.principalOutstanding)}
                           </p>
-                          <span className="text-[10px] text-slate-400 block truncate">
+                          <span className="text-[10px] text-slate-400 block truncate ta-lines">
                             Mandatory in full
                           </span>
                         </div>
 
                         {/* KPI 2: Instalments Paid */}
                         <div className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs text-center flex flex-col justify-between">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block truncate">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block truncate ta-lines">
                             Instalments Paid
                           </span>
                           <p className="text-sm sm:text-base font-bold text-emerald-700 mt-0.5">
@@ -745,20 +745,20 @@ export default function MidwayClosureModal({
                               / {loanDetails.totalInstallmentsCount}
                             </span>
                           </p>
-                          <span className="text-[10px] text-slate-400 block truncate">
+                          <span className="text-[10px] text-slate-400 block truncate ta-lines">
                             {`${loanDetails.eligibleInstalls.length} remaining`}
                           </span>
                         </div>
 
                         {/* KPI 3: Pending Interest */}
                         <div className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs text-center flex flex-col justify-between">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block truncate">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block truncate ta-lines">
                             Pending Interest
                           </span>
                           <p className="text-sm sm:text-base font-bold text-amber-700 mt-0.5">
                             {formatCurrency(loanDetails.pendingInterestTotal)}
                           </p>
-                          <span className="text-[10px] text-slate-400 block truncate">
+                          <span className="text-[10px] text-slate-400 block truncate ta-lines">
                             Preallocated total
                           </span>
                         </div>

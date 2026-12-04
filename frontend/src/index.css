@@ -45,6 +45,47 @@ html[lang='ta'] .ta-wrap {
   text-align: center;
 }
 
+/* a short label on a small button or card: two lines instead of "..." */
+html[lang='ta'] .ta-lines {
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  line-height: 1.3;
+}
+
+/* long single words on the quick-pay and payment-method buttons */
+html[lang='ta'] button .ta-lines {
+  font-size: 10px;
+}
+
+html[lang='ta'] button:has(.ta-lines) {
+  padding-left: 2px;
+  padding-right: 2px;
+}
+
+html[lang='ta'] button div:has(> .ta-lines) {
+  gap: 2px;
+}
+
+/* room for the whole search hint */
+html[lang='ta'] .ta-search input::placeholder {
+  font-size: 10px;
+}
+
+@media (min-width: 64rem) {
+  html[lang='ta'] .ta-search {
+    width: 30rem;
+  }
+}
+
+@media (min-width: 80rem) {
+  html[lang='ta'] .ta-search {
+    width: 33rem;
+  }
+}
+
 html[lang='ta'] label.ta-wrap {
   min-height: 0;
   text-align: left;

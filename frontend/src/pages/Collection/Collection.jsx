@@ -181,13 +181,13 @@ const SummaryCard = ({ icon: Icon, title, value, subtext, accentClass, className
         <Icon className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-xs sm:text-sm font-semibold text-slate-500 leading-snug truncate">{title}</p>
+        <p className="text-xs sm:text-sm font-semibold text-slate-500 leading-snug truncate ta-lines">{title}</p>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mt-0.5 sm:mt-1 min-w-0">
           <p className="text-base sm:text-lg lg:text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap leading-tight">
             {value}
           </p>
           {subtext && (
-            <span className="text-xs font-medium text-slate-500 shrink-0 whitespace-nowrap">
+            <span className="text-xs font-medium text-slate-500 shrink-0 whitespace-nowrap ta-lines">
               {subtext}
             </span>
           )}
@@ -1210,7 +1210,7 @@ const Collection = () => {
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full md:w-auto">
-          <div className="relative w-full sm:w-[280px] md:w-[320px] lg:w-[360px]">
+          <div className="relative w-full sm:w-[280px] md:w-[320px] lg:w-[360px] ta-search">
             <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
@@ -2193,7 +2193,7 @@ const Collection = () => {
                             >
                               <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-teal-700">
                                 <CreditCard className="h-3 w-3 shrink-0" />
-                                <span className="truncate">Pay Current</span>
+                                <span className="truncate ta-lines">Pay Current</span>
                               </div>
                               <div className="text-xs font-bold text-teal-900 mt-0.5 truncate">{formatCurrency(dueTodayAmount)}</div>
                             </button>
@@ -2205,7 +2205,7 @@ const Collection = () => {
                             >
                               <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-amber-700">
                                 <Clock className="h-3 w-3 shrink-0" />
-                                <span className="truncate">Pay Overdue</span>
+                                <span className="truncate ta-lines">Pay Overdue</span>
                               </div>
                               <div className="text-xs font-bold text-amber-900 mt-0.5 truncate">{formatCurrency(overdueAmount)}</div>
                             </button>
@@ -2217,7 +2217,7 @@ const Collection = () => {
                             >
                               <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-emerald-700">
                                 <Layers className="h-3 w-3 shrink-0" />
-                                <span className="truncate">Pay Total</span>
+                                <span className="truncate ta-lines">Pay Total</span>
                               </div>
                               <div className="text-xs font-bold text-emerald-900 mt-0.5 truncate">{formatCurrency(currentTotalDue)}</div>
                             </button>
@@ -2229,7 +2229,7 @@ const Collection = () => {
                             >
                               <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600">
                                 <Users className="h-3 w-3 shrink-0" />
-                                <span className="truncate">Pay All</span>
+                                <span className="truncate ta-lines">Pay All</span>
                               </div>
                               <div className="text-xs font-bold text-slate-800 mt-0.5 truncate">{formatCurrency(totalOutstanding)}</div>
                             </button>
@@ -2246,7 +2246,7 @@ const Collection = () => {
                             >
                               <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-amber-700">
                                 <Clock className="h-3 w-3 shrink-0" />
-                                <span className="truncate">Pay Overdue</span>
+                                <span className="truncate ta-lines">Pay Overdue</span>
                               </div>
                               <div className="text-xs font-bold text-amber-900 mt-0.5 truncate">{formatCurrency(overdueAmount)}</div>
                             </button>
@@ -2258,7 +2258,7 @@ const Collection = () => {
                             >
                               <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600">
                                 <Users className="h-3 w-3 shrink-0" />
-                                <span className="truncate">Pay All</span>
+                                <span className="truncate ta-lines">Pay All</span>
                               </div>
                               <div className="text-xs font-bold text-slate-800 mt-0.5 truncate">{formatCurrency(totalOutstanding)}</div>
                             </button>
@@ -2275,7 +2275,7 @@ const Collection = () => {
                             >
                               <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-teal-700">
                                 <CreditCard className="h-3 w-3 shrink-0" />
-                                <span className="truncate">Pay Current</span>
+                                <span className="truncate ta-lines">Pay Current</span>
                               </div>
                               <div className="text-xs font-bold text-teal-900 mt-0.5 truncate">{formatCurrency(dueTodayAmount)}</div>
                             </button>
@@ -2287,7 +2287,7 @@ const Collection = () => {
                             >
                               <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600">
                                 <Users className="h-3 w-3 shrink-0" />
-                                <span className="truncate">Pay All</span>
+                                <span className="truncate ta-lines">Pay All</span>
                               </div>
                               <div className="text-xs font-bold text-slate-800 mt-0.5 truncate">{formatCurrency(totalOutstanding)}</div>
                             </button>
@@ -2303,7 +2303,7 @@ const Collection = () => {
                           >
                             <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-teal-700">
                               <Users className="h-3 w-3 shrink-0" />
-                              <span className="truncate">Pay All</span>
+                              <span className="truncate ta-lines">Pay All</span>
                             </div>
                             <div className="text-xs font-bold text-teal-900 mt-0.5 truncate">{formatCurrency(totalOutstanding)}</div>
                           </button>
@@ -2380,7 +2380,7 @@ const Collection = () => {
                           }`}
                       >
                         <Building2 className="h-3.5 w-3.5 shrink-0" />
-                        <span className="truncate">Bank Transfer</span>
+                        <span className="truncate ta-lines">Bank Transfer</span>
                       </button>
                     </div>
                   </div>
