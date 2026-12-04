@@ -1559,7 +1559,7 @@ const Collection = () => {
           {/* DESKTOP/TABLET TABLE VIEW FOR HISTORY (hidden md:block) */}
           <div className="hidden md:block rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full text-left border-collapse ta-table">
                 <thead className="sticky top-0 bg-slate-50 z-10 border-b border-slate-200">
                   <tr>
                     <th className="px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 bg-slate-50/95 backdrop-blur-sm">
@@ -1650,7 +1650,7 @@ const Collection = () => {
                           <td className="px-4 py-3.5 whitespace-nowrap text-xs font-medium text-slate-600 text-right">
                             {formatCurrency(intr)}
                           </td>
-                          <td className="px-4 py-3.5 whitespace-nowrap">
+                          <td className="px-4 py-3.5 whitespace-nowrap ta-wraps">
                             <span className="font-bold text-xs text-slate-900 block">
                               {tx.collectedByName || "Legacy Record"}
                             </span>
@@ -1666,12 +1666,12 @@ const Collection = () => {
                               <span className="text-[10px] text-slate-400">Legacy</span>
                             )}
                           </td>
-                          <td className="px-3 py-3.5 whitespace-nowrap text-center">
+                          <td className="px-3 py-3.5 whitespace-nowrap text-center ta-wraps">
                             <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                               {tx.mode || "Cash"}
                             </span>
                           </td>
-                          <td className="px-4 py-3.5 whitespace-nowrap text-center">
+                          <td className="px-4 py-3.5 whitespace-nowrap text-center ta-wraps">
                             <span className="inline-flex items-center rounded-md bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
                               Collected
                             </span>
@@ -1888,7 +1888,7 @@ const Collection = () => {
           {/* DESKTOP/TABLET TABLE VIEW (hidden md:block) FOR TODAY / OVERDUE */}
           <div className="hidden md:block rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden mb-6">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full text-left border-collapse ta-table">
                 <thead className="sticky top-0 bg-slate-50 z-10 border-b border-slate-200">
                   <tr>
                     <th className="px-6 py-3.5 text-[12px] font-bold uppercase tracking-wider text-slate-600 bg-slate-50/95 backdrop-blur-sm border-b border-slate-200">
@@ -1952,7 +1952,7 @@ const Collection = () => {
                             </span>
                           )}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-6 py-4 whitespace-nowrap ta-wraps">
                           <div className="flex items-center gap-1.5">
                             {c.statusText === "Penalty" ? (
                               <span className="inline-flex items-center rounded-md bg-sky-50 px-2.5 py-1 text-[12px] font-bold text-sky-700 ring-1 ring-inset ring-sky-600/20">
@@ -1989,8 +1989,8 @@ const Collection = () => {
                             )}
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-right whitespace-nowrap">
-                          <div className="flex justify-end gap-2">
+                        <td className="px-6 py-4 text-right whitespace-nowrap ta-wraps">
+                          <div className="flex justify-end gap-2 ta-actions">
                             {c.statusText === "Penalty" ? (
                               <button
                                 onClick={() => handleUnfreezeLoanPenalties(c)}

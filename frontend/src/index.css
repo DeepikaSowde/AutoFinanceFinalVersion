@@ -74,6 +74,37 @@ html[lang='ta'] .ta-search input::placeholder {
   font-size: 10px;
 }
 
+/* Collection lists: nothing hidden off the right edge */
+html[lang='ta'] .ta-table th,
+html[lang='ta'] .ta-table td {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+
+html[lang='ta'] .ta-table .ta-wraps {
+  white-space: normal;
+}
+
+html[lang='ta'] .ta-table .ta-actions {
+  flex-wrap: wrap;
+}
+
+html[lang='ta'] .ta-table .ta-actions button {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+}
+
+/* wide screens have room for both row buttons side by side */
+@media (min-width: 96rem) {
+  html[lang='ta'] .ta-table .ta-actions {
+    flex-wrap: nowrap;
+  }
+
+  html[lang='ta'] .ta-table .ta-actions button {
+    white-space: nowrap;
+  }
+}
+
 /* narrower windows: the search takes its own row under the title */
 @media (min-width: 48rem) and (max-width: 79.98rem) {
   html[lang='ta'] .ta-head {
