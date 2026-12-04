@@ -13,6 +13,10 @@ import {
 } from 'lucide-react';
 import { extractCustomerId, extractLoanId } from '../../utils/reminderCalculations';
 import { saveCustomReminder } from '../../utils/reminderStorage';
+import { useLanguage } from '../../i18n/languageContext';
+import { translateText } from '../../i18n/tamil';
+
+const DEFAULT_TITLE = 'Payment follow-up';
 
 const REMINDER_TYPES = [
   'Payment Follow-up',
@@ -33,7 +37,11 @@ export default function CreateReminderDrawer({
   const [selectedCustomer, setSelectedCustomer] = useState(null);
 
   const [selectedLoanId, setSelectedLoanId] = useState('');
-  const [title, setTitle] = useState('Payment follow-up');
+  const [title, setTitle] = useState(DEFAULT_TITLE);
+  const { language } = useLanguage();
+  // The untouched default is only shown in Tamil; what gets saved is unchanged.
+  const shownTitle =
+    language === 'ta' && title === DEFAULT_TITLE ? translateText(DEFAULT_TITLE) || title : title;
   const [reminderType, setReminderType] = useState('Payment Follow-up');
   const [message, setMessage] = useState('');
   const [priority, setPriority] = useState('Medium'); // 'High' | 'Medium' | 'Low'
@@ -439,7 +447,7 @@ export default function CreateReminderDrawer({
             <input
               type="text"
               placeholder="Payment follow-up"
-              value={title}
+              value={shownTitle}
               onChange={(e) => setTitle(e.target.value)}
               className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-sm focus:outline-none transition-all ${
                 formErrors.title

@@ -2691,5 +2691,8 @@ export const MOTOLEND_TAMIL = {
     "Midway Loan Closure Settlement": "இடைக்காலக் கடன் முடித்தல் தீர்வு",
     "Vehicle Inactive (Loan Midway Closed)": "வாகனம் செயலற்றது (இடைக்காலக் கடன் முடித்தல்)",
     "Associated loan settled via midway closure": "தொடர்புடைய கடன் இடைக்காலக் கடன் முடித்தல் மூலம் தீர்க்கப்பட்டது",
+    "Loan amount must be greater than zero.": "கடன் தொகை பூஜ்ஜியத்தை விட அதிகமாக இருக்க வேண்டும்.",
+    "Loan identity is required for funding allocation.": "நிதி ஒதுக்கீட்டிற்குக் கடன் எண் அவசியம்.",
+    "This loan already has an investor funding allocation.": "இந்தக் கடனுக்கு ஏற்கனவே முதலீட்டாளர் நிதி ஒதுக்கப்பட்டுள்ளது.",
   },
 };
