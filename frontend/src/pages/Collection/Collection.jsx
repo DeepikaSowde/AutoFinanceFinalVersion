@@ -1204,7 +1204,7 @@ const Collection = () => {
         </div>
       )}
       {/* HEADER + SEARCH + DATE ROW */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between shrink-0 mb-5 gap-3.5 sm:gap-4">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between shrink-0 mb-5 gap-3.5 sm:gap-4 ta-head">
         <div>
           <h1 className="page-title">Collection</h1>
         </div>
@@ -2182,7 +2182,7 @@ const Collection = () => {
 
                     {/* Quick Action Buttons (approx 8 cols) */}
                     <div className="lg:col-span-8">
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 items-center">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 items-center ta-quickpay">
                         {/* Scenario A: Overdue and current dues exist -> Pay Overdue, Pay Current, Pay Total, Pay All */}
                         {hasOverdue && hasDueToday && (
                           <>

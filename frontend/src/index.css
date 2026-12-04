@@ -74,10 +74,31 @@ html[lang='ta'] .ta-search input::placeholder {
   font-size: 10px;
 }
 
-@media (min-width: 64rem) {
-  html[lang='ta'] .ta-search {
-    width: 30rem;
+/* narrower windows: the search takes its own row under the title */
+@media (min-width: 48rem) and (max-width: 79.98rem) {
+  html[lang='ta'] .ta-head {
+    flex-direction: column;
+    align-items: stretch;
   }
+
+  /* the Midway button moves down when the hint needs the whole row */
+  html[lang='ta'] .ta-head > div:last-child {
+    flex-wrap: wrap;
+  }
+
+  html[lang='ta'] .ta-search {
+    flex: 1 0 32rem;
+    width: auto;
+  }
+}
+
+/* two quick-pay buttons to a row, so a label needs at most two lines */
+html[lang='ta'] .ta-quickpay {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html[lang='ta'] .ta-quickpay .ta-lines {
+  font-size: 11px;
 }
 
 @media (min-width: 80rem) {
