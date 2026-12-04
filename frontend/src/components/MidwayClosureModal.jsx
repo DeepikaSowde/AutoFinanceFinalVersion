@@ -746,7 +746,7 @@ export default function MidwayClosureModal({
                             </span>
                           </p>
                           <span className="text-[10px] text-slate-400 block truncate">
-                            {loanDetails.eligibleInstalls.length} remaining
+                            {`${loanDetails.eligibleInstalls.length} remaining`}
                           </span>
                         </div>
 
@@ -773,7 +773,7 @@ export default function MidwayClosureModal({
                               Interest Instalments to Collect
                             </label>
                             <span className="text-[10px] text-slate-400">
-                              Select the number of instalments (Maximum: {loanDetails.eligibleInstalls.length})
+                              {`Select the number of instalments (Maximum: ${loanDetails.eligibleInstalls.length})`}
                             </span>
                           </div>
 

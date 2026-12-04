@@ -2135,7 +2135,7 @@ const Collection = () => {
                           {formatCurrency(overdueAmount)}
                         </p>
                         <p className="text-[10px] sm:text-[11px] text-red-500 mt-0.5 truncate">
-                          {overdueCount} Overdue {overdueCount === 1 ? "Installment" : "Installments"}
+                          {`${overdueCount} Overdue ${overdueCount === 1 ? "Installment" : "Installments"}`}
                         </p>
                       </div>
                     </div>
@@ -2555,7 +2555,7 @@ const Collection = () => {
                     <table className="w-full text-xs text-left min-w-[580px] border-separate border-spacing-y-0.5">
                       <thead className="bg-slate-50/70 border-b border-slate-100 text-slate-600 font-semibold text-[11px]">
                         <tr>
-                          <th className="px-4 py-2">Installment</th>
+                          <th className="px-4 py-2" data-tamil-context="Collection">Installment</th>
                           <th className="px-4 py-2">Due Date</th>
                           <th className="px-4 py-2 text-right">Installment Amount</th>
                           <th className="px-4 py-2 text-right">Amount Paid (Preview)</th>
@@ -3126,7 +3126,7 @@ const Collection = () => {
                     <table className="w-full text-xs text-left min-w-[580px]">
                       <thead className="bg-slate-50/70 border-b border-slate-100 text-slate-600 font-semibold text-[11px]">
                         <tr>
-                          <th className="px-4 py-2">Installment</th>
+                          <th className="px-4 py-2" data-tamil-context="Collection">Installment</th>
                           <th className="px-4 py-2">Due Date</th>
                           <th className="px-4 py-2 text-right">Remaining Due</th>
                           <th className="px-4 py-2 text-right">Amount Received</th>
