@@ -182,7 +182,7 @@ const UserManagement = () => {
             </div>
             <div className="min-w-0 pr-1">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-slate-800 truncate max-w-[120px]">
+                <span translate="no" className="text-xs font-bold text-slate-800 truncate max-w-[120px]">
                   {currentUserSession?.name || 'Admin'}
                 </span>
                 <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full border ${
@@ -340,7 +340,7 @@ const UserManagement = () => {
                                 </div>
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-2">
-                                    <span className="font-bold text-slate-900 group-hover:text-[#006B52] transition-colors truncate">
+                                    <span translate="no" className="font-bold text-slate-900 group-hover:text-[#006B52] transition-colors truncate">
                                       {user.name}
                                     </span>
                                     {user.isPrimaryAdmin && (
@@ -355,7 +355,7 @@ const UserManagement = () => {
                                     )}
                                   </div>
                                   {user.address && (
-                                    <div className="text-xs text-slate-400 truncate max-w-[240px] mt-0.5">
+                                    <div translate="no" className="text-xs text-slate-400 truncate max-w-[240px] mt-0.5">
                                       {user.address}
                                     </div>
                                   )}
@@ -431,7 +431,7 @@ const UserManagement = () => {
               {/* Table Footer info */}
               <div className="p-3.5 sm:p-4 bg-slate-50/60 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
                 <span>
-                  Showing <strong>{filteredUsers.length}</strong> of <strong>{users.length}</strong> unique account{users.length !== 1 ? 's' : ''}
+                  Showing <strong>{filteredUsers.length}</strong> of <strong>{users.length}</strong> {`unique account${users.length !== 1 ? 's' : ''}`}
                 </span>
                 <span className="text-[11px] text-slate-400">
                   MotoLend Access Control Engine
@@ -656,7 +656,7 @@ const RolesPermissionsTab = ({ rolePermissions, onPermissionsSaved }) => {
                   ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                   : 'bg-slate-100 text-slate-600 border-slate-200'
               }`}>
-                {enabledStaffCount} / 10 Allowed
+                {`${enabledStaffCount} / 10 Allowed`}
               </span>
             </div>
           </div>
@@ -691,7 +691,7 @@ const RolesPermissionsTab = ({ rolePermissions, onPermissionsSaved }) => {
                   {/* Category Section Header Row */}
                   <tr className="bg-slate-50/80 border-y border-slate-200/60">
                     <td colSpan="4" className="py-2 px-4 sm:px-6 text-[10px] font-extrabold text-slate-600 uppercase tracking-widest">
-                      {sectionName} Section
+                      {`${sectionName} Section`}
                     </td>
                   </tr>
 
@@ -721,7 +721,7 @@ const RolesPermissionsTab = ({ rolePermissions, onPermissionsSaved }) => {
                                   {item.path}
                                 </span>
                               </div>
-                              <span className="text-xs text-slate-400 block mt-0.5 truncate">
+                              <span className="text-xs text-slate-400 block mt-0.5 truncate ta-lines">
                                 {item.description}
                               </span>
                             </div>
@@ -942,7 +942,7 @@ const UserDetailModal = ({ user, isEditing, setIsEditing, rolePermissions, onClo
               {user.name ? user.name[0].toUpperCase() : 'U'}
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900 leading-tight">
+              <h3 translate={localIsEditing ? undefined : 'no'} className="text-base font-bold text-slate-900 leading-tight">
                 {localIsEditing ? 'Edit User Account' : user.name}
               </h3>
               <p className="text-xs text-slate-500 font-medium">
@@ -968,7 +968,7 @@ const UserDetailModal = ({ user, isEditing, setIsEditing, rolePermissions, onClo
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
                   <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Full Name</span>
-                  <p className="text-sm font-bold text-slate-900 mt-1 truncate">{user.name}</p>
+                  <p translate="no" className="text-sm font-bold text-slate-900 mt-1 truncate">{user.name}</p>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
@@ -1004,7 +1004,7 @@ const UserDetailModal = ({ user, isEditing, setIsEditing, rolePermissions, onClo
               {/* Address */}
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Address</span>
-                <p className="text-sm text-slate-800 font-medium mt-1 leading-relaxed">
+                <p translate={user.address ? 'no' : undefined} className="text-sm text-slate-800 font-medium mt-1 leading-relaxed">
                   {user.address || 'No registered address on file.'}
                 </p>
               </div>

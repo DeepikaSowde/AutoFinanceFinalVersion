@@ -554,7 +554,7 @@ const PaymentAllocationSettings = () => {
                     </div>
                     <div>
                       <span className="text-slate-500 block text-[11px]">
-                        Remaining {firstCompKey.toLowerCase()}:
+                        {`Remaining ${firstCompKey.toLowerCase()}:`}
                       </span>
                       <span className="font-bold text-slate-800 text-sm">
                         ₹{step1Remaining.toLocaleString('en-IN')}
@@ -596,7 +596,7 @@ const PaymentAllocationSettings = () => {
                     </div>
                     <div>
                       <span className="text-slate-500 block text-[11px]">
-                        Remaining {secondCompKey.toLowerCase()}:
+                        {`Remaining ${secondCompKey.toLowerCase()}:`}
                       </span>
                       <span className="font-bold text-slate-800 text-sm">
                         ₹{step2Remaining.toLocaleString('en-IN')}
