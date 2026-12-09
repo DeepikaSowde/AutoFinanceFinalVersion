@@ -27,7 +27,7 @@ import { formatDate } from '../utils/dateUtils'
 import { validateChassis } from '../utils/chassis'
 import { localToday } from '../utils/applicationDate'
 import { INVALID_FIRST_DUE_DATE, validateFirstDueDate } from '../utils/firstDueDate'
-import { validateInsurance, validateRegistration } from '../utils/registrationInfo'
+import { expiredDates, validateInsurance, validateRegistration } from '../utils/registrationInfo'
 import { hasErrors, validateCustomerDetails, validateCustomerField } from '../utils/customerDetails'
 import { kycHasErrors, validateAadhaar, validateDrivingLicence, validateKyc } from '../utils/kyc'
 import { validateVehicleInfo, vehicleInfoHasErrors } from '../utils/vehicleInfo'
@@ -468,12 +468,16 @@ const NewLoan = () => {
   // fixed. Save Draft never checks.
   const [rcShown, setRcShown] = useState({})
   const registrationProblems = validateRegistration(form.vehicle, { today: localToday() })
-  const insuranceProblems = validateInsurance(form.vehicle)
+  const insuranceProblems = validateInsurance(form.vehicle, { today: localToday() })
+  // An expired tax or insurance date is reported as soon as it is picked, and stops Next.
+  const expiredNow = expiredDates(form.vehicle, { today: localToday() })
+  const expiryBlocked = Object.values(expiredNow).some(Boolean)
   const shownRc = (section, problems) =>
     Object.fromEntries(Object.entries(problems).filter(([field]) => rcShown[section] || rcShown[field]))
   const rcErrors = {
     ...shownRc('registration', registrationProblems),
     ...shownRc('insurance', insuranceProblems),
+    ...Object.fromEntries(Object.entries(expiredNow).filter(([, message]) => message)),
   }
   const checkRcField = (field) => setRcShown((shown) => ({ ...shown, [field]: true }))
   const resetVehicleChecks = () => {
@@ -1128,7 +1132,13 @@ const NewLoan = () => {
                 {t('app.submitApplication')} <ArrowRight className="h-3.5 w-3.5" />
               </button>
             ) : (
-              <button type="button" onClick={goNext} className={`${primaryBtn} py-1.5 px-4 text-xs sm:text-sm`}>
+              <button
+                type="button"
+                onClick={goNext}
+                disabled={step === 1 && expiryBlocked}
+                title={step === 1 && expiryBlocked ? Object.values(expiredNow).filter(Boolean).join(' ') : undefined}
+                className={`${primaryBtn} py-1.5 px-4 text-xs sm:text-sm disabled:cursor-not-allowed disabled:opacity-50`}
+              >
                 {t('app.next')}: {t(STEPS[step + 1].labelKey)} <ArrowRight className="h-3.5 w-3.5" />
               </button>
             )}

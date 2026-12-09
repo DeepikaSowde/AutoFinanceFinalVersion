@@ -30,6 +30,19 @@ const dateError = (value, name) => {
   return isDate(s) ? '' : `Please enter a valid ${name}.`
 }
 
+// Tax and insurance that ran out before today cannot go on a new loan.
+const expiryError = (value, label, today) => {
+  const s = text(value)
+  if (!today || !isDate(s) || s >= today) return ``
+  return `${label} has expired (${s.slice(8)}-${s.slice(5, 7)}-${s.slice(0, 4)}). Enter a future expiry date.`
+}
+
+// Only the expired-date messages: these show as soon as a date is picked.
+export const expiredDates = (vehicle = {}, { today } = {}) => ({
+  taxExpiry: expiryError(vehicle.taxExpiry, 'Tax', today),
+  insuranceExpiry: expiryError(vehicle.insuranceExpiry, 'Insurance', today),
+})
+
 // Engine and policy numbers: any format, with at least one letter or digit.
 const numberError = (value, name) => {
   const s = text(value)
@@ -53,10 +66,11 @@ export const validateRegistration = (vehicle = {}, { today } = {}) => {
   }
 }
 
-export const validateInsurance = (vehicle = {}) => ({
-  taxExpiry: dateError(vehicle.taxExpiry, 'Tax Expiry'),
+// `today` = YYYY-MM-DD. The server does not refuse expired dates (old loans and imports keep working).
+export const validateInsurance = (vehicle = {}, { today } = {}) => ({
+  taxExpiry: dateError(vehicle.taxExpiry, 'Tax Expiry') || expiredDates(vehicle, { today }).taxExpiry,
   insuranceCompany: chosen(vehicle.insuranceCompany, 'Please select the Insurance Company.'),
   policyNo: numberError(vehicle.policyNo, 'Policy Number'),
-  insuranceExpiry: dateError(vehicle.insuranceExpiry, 'Insurance Expiry'),
+  insuranceExpiry: dateError(vehicle.insuranceExpiry, 'Insurance Expiry') || expiredDates(vehicle, { today }).insuranceExpiry,
   financierEndorsement: yesNo(vehicle.financierEndorsement, 'Please choose Yes or No for Financier Endorsement.'),
 })
