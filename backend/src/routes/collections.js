@@ -10,6 +10,7 @@ import {
   rejectCollection,
   reverseCollection,
 } from "../services/collectionRepository.js";
+import { assertPaymentReference } from "../services/paymentReference.js";
 import { requirePermission } from "../middleware/requireAuth.js";
 import { asyncHandler } from "../util/asyncHandler.js";
 
@@ -47,7 +48,9 @@ collectionsRouter.post(
   "/",
   requirePermission("collections.add"),
   asyncHandler(async (req, res) => {
-    res.status(201).json(await createCollection(req.body || {}, req.user));
+    const body = req.body || {};
+    assertPaymentReference(body.payMode || body.paymentMode, body.transactionId || body.transactionRef);
+    res.status(201).json(await createCollection(body, req.user));
   })
 );
 

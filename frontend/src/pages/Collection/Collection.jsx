@@ -229,6 +229,22 @@ const Collection = () => {
   const [paymentDate, setPaymentDate] = useState(getLocalDateString(new Date()));
   const [paymentMode, setPaymentMode] = useState("Cash");
   const [transactionId, setTransactionId] = useState("");
+  const [transactionIdChecked, setTransactionIdChecked] = useState(false);
+  // UPI and Bank Transfer payments need their ID; Cash does not (the server checks too).
+  const transactionIdProblem =
+    paymentMode === "Cash" || transactionId.trim()
+      ? ""
+      : paymentMode === "UPI"
+        ? "Enter the UPI transaction ID."
+        : "Enter the bank transaction ID (UTR).";
+  // An ID belongs to one payment mode: never carry a UPI ID over to a bank transfer.
+  const changePaymentMode = (next) => {
+    if (next === paymentMode) return;
+    setPaymentMode(next);
+    setTransactionId("");
+    setTransactionIdChecked(false);
+    setTransactionIdChecked(false);
+  };
   const [remarks, setRemarks] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [clientRef, setClientRef] = useState("");
@@ -907,6 +923,12 @@ const Collection = () => {
     }
 
     if (!selectedCustomer) return;
+
+    if (transactionIdProblem) {
+      setTransactionIdChecked(true);
+      alert(transactionIdProblem);
+      return;
+    }
 
     if (
       selectedCustomer.status === "Foreclosed" ||
@@ -2347,7 +2369,7 @@ const Collection = () => {
                       {/* Cash */}
                       <button
                         type="button"
-                        onClick={() => setPaymentMode("Cash")}
+                        onClick={() => changePaymentMode("Cash")}
                         className={`rounded-xl border py-1.5 px-2 text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${paymentMode === "Cash"
                             ? "bg-[#006052] border-[#006052] text-white shadow-xs"
                             : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
@@ -2360,7 +2382,7 @@ const Collection = () => {
                       {/* UPI */}
                       <button
                         type="button"
-                        onClick={() => setPaymentMode("UPI")}
+                        onClick={() => changePaymentMode("UPI")}
                         className={`rounded-xl border py-1.5 px-2 text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${paymentMode === "UPI"
                             ? "bg-[#006052] border-[#006052] text-white shadow-xs"
                             : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
@@ -2373,7 +2395,7 @@ const Collection = () => {
                       {/* Bank Transfer */}
                       <button
                         type="button"
-                        onClick={() => setPaymentMode("Bank Transfer")}
+                        onClick={() => changePaymentMode("Bank Transfer")}
                         className={`rounded-xl border py-1.5 px-2 text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${paymentMode === "Bank Transfer"
                             ? "bg-[#006052] border-[#006052] text-white shadow-xs"
                             : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
@@ -2389,6 +2411,7 @@ const Collection = () => {
                   <div className="md:col-span-4">
                     <label className="block text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
                       TRANSACTION ID
+                      {paymentMode !== "Cash" && <span className="text-red-600"> *</span>}
                     </label>
                     <div className="relative">
                       {paymentMode === "Cash" && (
@@ -2398,6 +2421,9 @@ const Collection = () => {
                         type="text"
                         value={transactionId}
                         onChange={(e) => setTransactionId(e.target.value)}
+                        onBlur={() => setTransactionIdChecked(true)}
+                        aria-required={paymentMode !== "Cash" ? "true" : undefined}
+                        aria-invalid={transactionIdChecked && transactionIdProblem ? "true" : undefined}
                         disabled={paymentMode === "Cash"}
                         placeholder={
                           paymentMode === "Cash"
@@ -2406,10 +2432,15 @@ const Collection = () => {
                         }
                         className={`w-full rounded-xl border py-1.5 text-xs outline-none transition-all ${paymentMode === "Cash"
                             ? "border-slate-200 bg-slate-50/70 text-slate-400 pl-8 pr-3 cursor-not-allowed placeholder:text-slate-400"
-                            : "border-slate-200 bg-white text-slate-800 px-3 placeholder:text-slate-400 focus:border-[#006052] focus:ring-1 focus:ring-[#006052]"
+                            : transactionIdChecked && transactionIdProblem
+                              ? "border-red-500 bg-white text-slate-800 px-3 placeholder:text-slate-400 focus:ring-1 focus:ring-red-500"
+                              : "border-slate-200 bg-white text-slate-800 px-3 placeholder:text-slate-400 focus:border-[#006052] focus:ring-1 focus:ring-[#006052]"
                           }`}
                       />
                     </div>
+                    {transactionIdChecked && transactionIdProblem && (
+                      <p className="mt-1 text-[11px] font-semibold text-red-600">{transactionIdProblem}</p>
+                    )}
                   </div>
                 </div>
 

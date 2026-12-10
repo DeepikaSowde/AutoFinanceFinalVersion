@@ -4,6 +4,7 @@
 // rules and every due / acted-on penalty, change the rules (admin), and
 // freeze, unfreeze, cancel or collect a loan's instalment penalties.
 
+import { assertPaymentReference } from "../services/paymentReference.js";
 import { Router } from "express";
 import {
   cancelPenalties,
@@ -63,6 +64,7 @@ penaltiesRouter.post(
   "/loans/:loanId/collect",
   requirePermission("collections.add"),
   asyncHandler(async (req, res) => {
+    assertPaymentReference(req.body?.paymentMode, req.body?.transactionRef);
     const result = await collectPenalties(req.params.loanId, req.body || {}, actor(req));
     res.status(result.duplicate ? 200 : 201).json(result);
   })
