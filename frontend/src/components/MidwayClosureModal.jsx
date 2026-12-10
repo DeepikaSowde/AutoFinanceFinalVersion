@@ -55,6 +55,16 @@ export default function MidwayClosureModal({
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().slice(0, 10));
   const [paymentMode, setPaymentMode] = useState("Cash");
   const [transactionRefId, setTransactionRefId] = useState("");
+  const [referenceChecked, setReferenceChecked] = useState(false);
+  // UPI, Bank Transfer and Cheque need their reference; Cash does not (the server checks too).
+  const referenceProblem =
+    paymentMode === "Cash" || transactionRefId.trim()
+      ? ""
+      : paymentMode === "UPI"
+        ? "Enter the UPI transaction ID."
+        : paymentMode === "Cheque"
+          ? "Enter the cheque number."
+          : "Enter the bank transaction ID (UTR).";
   const [closureRemarks, setClosureRemarks] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -431,6 +441,11 @@ export default function MidwayClosureModal({
 
     if (!settlement || !settlement.isValid) {
       setErrorMessage(settlement?.error || "Invalid settlement parameters.");
+      return;
+    }
+
+    if (referenceProblem) {
+      setReferenceChecked(true);
       return;
     }
 
@@ -914,7 +929,12 @@ export default function MidwayClosureModal({
                                 </label>
                                 <select
                                   value={paymentMode}
-                                  onChange={(e) => setPaymentMode(e.target.value)}
+                                  onChange={(e) => {
+                                    setPaymentMode(e.target.value);
+                                    // A reference belongs to one payment mode.
+                                    setTransactionRefId("");
+                                    setReferenceChecked(false);
+                                  }}
                                   className="w-full h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-700 outline-none focus:border-amber-500 shadow-2xs cursor-pointer"
                                 >
                                   <option value="Cash">Cash</option>
@@ -928,15 +948,21 @@ export default function MidwayClosureModal({
                             {paymentMode !== "Cash" && (
                               <div>
                                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">
-                                  Reference / Transaction ID
+                                  {paymentMode === "Cheque" ? "Cheque Number" : "Reference / Transaction ID"} *
                                 </label>
                                 <input
                                   type="text"
-                                  placeholder="e.g. UPI Ref / Bank UTR Number"
+                                  placeholder={paymentMode === "Cheque" ? "Cheque number" : "e.g. UPI Ref / Bank UTR Number"}
+                                  onBlur={() => setReferenceChecked(true)}
+                                  aria-required="true"
+                                  aria-invalid={referenceChecked && referenceProblem ? "true" : undefined}
                                   value={transactionRefId}
                                   onChange={(e) => setTransactionRefId(e.target.value)}
-                                  className="w-full h-8 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 outline-none focus:border-amber-500 shadow-2xs"
+                                  className={`w-full h-8 rounded-lg border ${referenceChecked && referenceProblem ? "border-red-500" : "border-slate-300"} bg-white px-2.5 text-xs font-medium text-slate-700 outline-none focus:border-amber-500 shadow-2xs`}
                                 />
+                                {referenceChecked && referenceProblem && (
+                                  <p className="mt-1 text-[11px] font-semibold text-red-600">{referenceProblem}</p>
+                                )}
                               </div>
                             )}
                           </div>

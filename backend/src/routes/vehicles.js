@@ -1,5 +1,6 @@
 // src/routes/vehicles.js
 
+import { assertPaymentReference } from "../services/paymentReference.js";
 import { Router } from "express";
 
 import {
@@ -165,7 +166,13 @@ vehiclesRouter.get(
 vehiclesRouter.post(
   "/:vehicleId/settlement",
   requirePermission("vehicles.edit"),
-  action((req) => settleVehicleSale(req.params.vehicleId, req.body || {}, req.user.username))
+  action((req) => {
+    // Only a recovery or a payout moves money.
+    if (["recovery", "payout"].includes(req.body?.decision)) {
+      assertPaymentReference(req.body.paymentMode, req.body.transactionId);
+    }
+    return settleVehicleSale(req.params.vehicleId, req.body || {}, req.user.username);
+  })
 );
 
 vehiclesRouter.post(

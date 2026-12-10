@@ -1,5 +1,6 @@
 // src/routes/loans.js
 
+import { assertPaymentReference } from "../services/paymentReference.js";
 import { Router } from "express";
 
 import { getLoans } from "../services/customerRepository.js";
@@ -43,6 +44,7 @@ loansRouter.post(
   "/:loanId/midway-closure",
   requirePermission("collections.add"),
   asyncHandler(async (req, res) => {
+    assertPaymentReference(req.body?.paymentMode, req.body?.transactionId);
     const { collection, duplicate } = await closeLoanMidway(req.params.loanId, req.body || {}, req.user);
     res.status(duplicate ? 200 : 201).json(collection);
   })

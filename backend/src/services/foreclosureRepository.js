@@ -331,6 +331,9 @@ export const applySettlement = async (client, { vehicleRow, loanId, regNo: vehic
   const profit = Math.max(0, rupees(calc.profitLoss));
   const amount = rupees(body.amount);
   const notes = String(body.notes || "").trim();
+  // UPI ref / UTR / cheque no. of a non-cash settlement, kept with the entry.
+  const reference = body.paymentMode && body.paymentMode !== "Cash" ? String(body.transactionId || "").trim().slice(0, 120) : "";
+  const refNote = reference ? ` · Ref: ${reference}` : "";
   const now = new Date().toISOString();
   const today = businessToday();
   const regNo = vehicleRegNo || "Vehicle";
@@ -365,7 +368,7 @@ export const applySettlement = async (client, { vehicleRow, loanId, regNo: vehic
         receivedFrom: who,
         reference: loanId,
         description: `Shortfall collected from customer • ${regNo} (${who})`,
-        remarks: notes || `Shortfall recovery for loan ${loanId}`,
+        remarks: (notes || `Shortfall recovery for loan ${loanId}`) + refNote,
         loanId,
         vehicleId: vehicleRow.id,
         vehicleRegNo: regNo,
@@ -385,7 +388,7 @@ export const applySettlement = async (client, { vehicleRow, loanId, regNo: vehic
         status: total >= shortfall ? "Completed" : "Partially Collected",
         timestamp: now,
         notes: notes || `Shortfall of ${inr(amount)} collected from customer (Total collected: ${inr(total)})`,
-        collections: [...collections, { amount, date: today, incomeId, at: now }],
+        collections: [...collections, { amount, date: today, incomeId, at: now, ...(reference ? { reference } : {}) }],
       };
     } else {
       settlement = {
@@ -420,7 +423,7 @@ export const applySettlement = async (client, { vehicleRow, loanId, regNo: vehic
       paidBy: performedBy,
       reference: loanId,
       description: `Customer Profit Payment • ${regNo} (${who})`,
-      remarks: notes || `Customer profit payment for loan ${loanId}`,
+      remarks: (notes || `Customer profit payment for loan ${loanId}`) + refNote,
       loanId,
       vehicleId: vehicleRow.id,
       vehicleRegNo: regNo,
