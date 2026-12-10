@@ -43,11 +43,21 @@ export const expiredDates = (vehicle = {}, { today } = {}) => ({
   insuranceExpiry: expiryError(vehicle.insuranceExpiry, 'Insurance', today),
 })
 
-// Engine and policy numbers: any format, with at least one letter or digit.
-const numberError = (value, name) => {
+// Engine Number: 5-30 letters and numbers (saved in capitals).
+const engineError = (value) => {
+  const s = text(value).toUpperCase()
+  if (!s) return 'Please enter the Engine Number.'
+  if (!/^[A-Z0-9]+$/.test(s)) return 'Engine Number can only have letters (A-Z) and numbers (0-9).'
+  return s.length >= 5 && s.length <= 30 ? '' : 'Engine Number must be 5 to 30 characters.'
+}
+
+// Insurance Policy Number: 5-25 letters, numbers, / and -, with at least one number.
+const policyError = (value) => {
   const s = text(value)
-  if (!s) return `Please enter the ${name}.`
-  return /[A-Za-z0-9]/.test(s) && s.length <= 50 ? '' : `Please enter a valid ${name}.`
+  if (!s) return 'Please enter the Policy Number.'
+  if (!/^[A-Za-z0-9/-]+$/.test(s)) return 'Policy Number can only have letters, numbers, / and -.'
+  if (!/[0-9]/.test(s)) return 'Policy Number must have at least one number.'
+  return s.length >= 5 && s.length <= 25 ? '' : 'Policy Number must be 5 to 25 characters.'
 }
 
 // `today` = YYYY-MM-DD.
@@ -59,7 +69,7 @@ export const validateRegistration = (vehicle = {}, { today } = {}) => {
     regDate:
       dateError(regDate, 'Date of Registration') ||
       (today && regDate > today ? "Date of Registration can't be in the future." : ''),
-    engineNo: numberError(vehicle.engineNo, 'Engine Number'),
+    engineNo: engineError(vehicle.engineNo),
     hypothecation: yesNo(vehicle.hypothecation, 'Please choose Yes or No for Hypothecation.'),
     financier: hypothecated ? chosen(vehicle.financier, 'Please select the Existing Financier.') : '',
     nocStatus: hypothecated ? chosen(vehicle.nocStatus, 'Please select the NOC Status.') : '',
@@ -70,7 +80,7 @@ export const validateRegistration = (vehicle = {}, { today } = {}) => {
 export const validateInsurance = (vehicle = {}, { today } = {}) => ({
   taxExpiry: dateError(vehicle.taxExpiry, 'Tax Expiry') || expiredDates(vehicle, { today }).taxExpiry,
   insuranceCompany: chosen(vehicle.insuranceCompany, 'Please select the Insurance Company.'),
-  policyNo: numberError(vehicle.policyNo, 'Policy Number'),
+  policyNo: policyError(vehicle.policyNo),
   insuranceExpiry: dateError(vehicle.insuranceExpiry, 'Insurance Expiry') || expiredDates(vehicle, { today }).insuranceExpiry,
   financierEndorsement: yesNo(vehicle.financierEndorsement, 'Please choose Yes or No for Financier Endorsement.'),
 })

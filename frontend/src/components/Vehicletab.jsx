@@ -686,7 +686,7 @@ const VehicleTab = ({
             <Field label={t("vehicle.engineNumber")} required error={rcErrors.engineNo}>
               <Input
                 value={data.engineNo || ""}
-                onChange={set("engineNo")}
+                onChange={(e) => onChange("engineNo", e.target.value.toUpperCase())}
                 maxLength={50}
                 placeholder={t("vehicle.enterEngineNumber")}
                 onBlur={() => onRcBlur("engineNo")}
