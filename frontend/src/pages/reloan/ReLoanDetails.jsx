@@ -77,6 +77,10 @@ const ReLoanDetails = () => {
   const [allPayments, setAllPayments] = useState([]);
   const [penaltyRecords, setPenaltyRecords] = useState([]);
   const [reLoanSettings, setReLoanSettings] = useState(() => getReLoanSettings());
+  // 'loading' until the records arrive, so an empty list is never mistaken
+  // for a missing customer.
+  const [loadState, setLoadState] = useState('loading'); // 'loading' | 'ready' | 'error'
+  const [retryCount, setRetryCount] = useState(0);
 
   // Assessment three-state interface:
   // 1. 'READY': Default state before scanning (shows only centered scanner illustration & Start Scan)
@@ -98,8 +102,13 @@ const ReLoanDetails = () => {
           setAllCustomers(entries);
           setAllPayments(payments);
           setReLoanSettings(settings);
+          setLoadState('ready');
         })
-        .catch((err) => console.error('Failed to load re-loan data:', err));
+        .catch((err) => {
+          console.error('Failed to load re-loan data:', err);
+          // A failed background reload keeps what is already on screen.
+          if (active) setLoadState((state) => (state === 'ready' ? state : 'error'));
+        });
       setPenaltyRecords(getPenaltyRecords());
     };
     const onPenalties = () => setPenaltyRecords(getPenaltyRecords());
@@ -113,7 +122,7 @@ const ReLoanDetails = () => {
       window.removeEventListener(PENALTY_UPDATE_EVENT, onPenalties);
       if (scanTimerRef.current) clearInterval(scanTimerRef.current);
     };
-  }, []);
+  }, [retryCount]);
 
   // Filter raw records belonging to this customer
   const customerRecords = useMemo(() => {
@@ -712,6 +721,43 @@ const ReLoanDetails = () => {
       </div>
     );
   };
+
+  if (loadState === 'loading') {
+    return (
+      <div role="status" className="flex flex-col flex-1 min-h-screen w-full items-center justify-center gap-3 bg-slate-50/60 font-sans">
+        <Loader2 className="h-8 w-8 animate-spin text-[#006052]" />
+        <p className="text-sm font-semibold text-slate-600">Loading customer details...</p>
+      </div>
+    );
+  }
+
+  if (loadState === 'error') {
+    return (
+      <div className="flex flex-col flex-1 min-h-screen w-full bg-slate-50/60 px-4 sm:px-6 lg:px-8 py-7 font-sans">
+        <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3 w-full max-w-lg mx-auto shadow-2xs">
+          <AlertCircle className="h-10 w-10 text-slate-400 mx-auto" />
+          <h2 className="text-lg font-bold text-slate-900">Could Not Load Customer</h2>
+          <p className="text-xs text-slate-500">Please check your connection and try again.</p>
+          <div className="flex items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/re-loan')}
+              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+            >
+              Go to Re-Loans
+            </button>
+            <button
+              type="button"
+              onClick={() => { setLoadState('loading'); setRetryCount((n) => n + 1); }}
+              className="px-4 py-2 rounded-xl bg-[#006052] text-white text-xs font-bold shadow-xs cursor-pointer"
+            >
+              Try Again
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!customerRecords.length) {
     return (
