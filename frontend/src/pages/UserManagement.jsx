@@ -434,7 +434,7 @@ const UserManagement = () => {
                   Showing <strong>{filteredUsers.length}</strong> of <strong>{users.length}</strong> {`unique account${users.length !== 1 ? 's' : ''}`}
                 </span>
                 <span className="text-[11px] text-slate-400">
-                  MotoLend Access Control Engine
+                  Nithi Pay Access Control Engine
                 </span>
               </div>
             </div>

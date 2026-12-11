@@ -161,13 +161,13 @@ const Sidebar = ({ onCollapsedChange }) => {
           <div className="overflow-hidden">
             <div className={`flex items-center gap-3 text-xl font-bold tracking-tight ${isCollapsed ? 'justify-center' : ''}`}>
               <img
-                src="/Motolend_logo.png"
-                alt="MotoLend logo"
+                src="/nithipay-logo.png"
+                alt="Nithi Pay logo"
                 className="h-8 w-8 rounded-lg object-contain bg-white/10"
               />
-              <span className={`whitespace-nowrap transition-opacity duration-200 ${isCollapsed ? 'opacity-0 hidden' : 'opacity-100'}`}>
-                <span className="text-[#E8F5F1]">Moto</span>
-                <span className="text-[#39D6A3]">Lend</span>
+              <span translate="no" className={`whitespace-nowrap transition-opacity duration-200 ${isCollapsed ? 'opacity-0 hidden' : 'opacity-100'}`}>
+                <span className="text-[#E8F5F1]">Nithi&nbsp;</span>
+                <span className="text-[#39D6A3]">Pay</span>
               </span>
             </div>
             {!isCollapsed && (

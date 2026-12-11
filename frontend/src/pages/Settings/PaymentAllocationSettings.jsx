@@ -494,7 +494,7 @@ const PaymentAllocationSettings = () => {
             {/* Modal Body (Scrollable) */}
             <div className="p-5 sm:p-6 overflow-y-auto space-y-4">
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                When a customer makes a payment, MotoLend allocates the amount according to your configured priority order.
+                When a customer makes a payment, Nithi Pay allocates the amount according to your configured priority order.
               </p>
 
               {/* Example Scenario Card */}

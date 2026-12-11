@@ -32,9 +32,9 @@ export default function Login() {
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center justify-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-lg font-bold text-white">M</span>
+          <img src="/nithipay-logo.png" alt="Nithi Pay logo" className="h-10 w-10 object-contain" />
           <div className="leading-tight">
-            <p className="text-lg font-bold text-slate-900">MotoLend</p>
+            <p className="text-lg font-bold text-slate-900">Nithi Pay</p>
             <p className="text-sm text-slate-500">Super admin</p>
           </div>
         </div>

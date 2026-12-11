@@ -548,7 +548,7 @@ const VehicleCatalogSettings = () => {
       <div className="mt-5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100">
           <h2 className="text-sm sm:text-base font-bold text-slate-900">Added by your company</h2>
-          <p className="text-xs text-slate-500 mt-0.5">Vehicles you added that are not in the MotoLend list. Only your company sees them.</p>
+          <p className="text-xs text-slate-500 mt-0.5">Vehicles you added that are not in the Nithi Pay list. Only your company sees them.</p>
         </div>
         {ownModels.length ? (
           <ul className="divide-y divide-slate-100">
