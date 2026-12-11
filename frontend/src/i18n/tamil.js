@@ -50,9 +50,9 @@ const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const hasLetters = (text) => /[A-Za-z]/.test(text);
 
 // Picks one Tamil value per English text. Returns { english: { tamil, sheets, options } }.
-// The product is now Nithi Pay; the approved sheets were written as MotoLend.
+// The product is now NithiPay; the approved sheets were written as MotoLend.
 // Only the name is swapped, in the English key and in its Tamil.
-const renameProduct = (text) => String(text || '').replace(/MotoLend/g, 'Nithi Pay');
+const renameProduct = (text) => String(text || '').replace(/MotoLend/g, 'NithiPay');
 
 export const resolveTranslations = (table = MOTOLEND_TAMIL) => {
   const byEnglish = {};

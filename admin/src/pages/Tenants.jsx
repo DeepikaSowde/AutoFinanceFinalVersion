@@ -119,7 +119,7 @@ function DemoTenantDialog({ onClose, onDone }) {
   }
 
   const details = result
-    ? `Nithi Pay free demo (${result.days} days)\nUsername: ${result.admin.user.username}\nTemporary password: ${result.admin.temporaryPassword}\nValid until: ${formatDate(result.tenant.validUntil)}`
+    ? `NithiPay free demo (${result.days} days)\nUsername: ${result.admin.user.username}\nTemporary password: ${result.admin.temporaryPassword}\nValid until: ${formatDate(result.tenant.validUntil)}`
     : ''
   const copy = async () => {
     try {
@@ -253,7 +253,7 @@ export default function Tenants() {
     <>
       <PageHeader
         title="Tenants"
-        subtitle="Every lender using Nithi Pay."
+        subtitle="Every lender using NithiPay."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => setDemoing(true)}>

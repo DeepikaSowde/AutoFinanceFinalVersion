@@ -144,12 +144,12 @@ const Login = () => {
         <div className="flex items-center gap-3">
           <img
             src="/nithipay-logo.png"
-            alt="Nithi Pay logo"
+            alt="NithiPay logo"
             className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl object-contain shadow-xs bg-white/60 p-0.5 border border-emerald-100"
           />
           <div>
             <div className="text-xl sm:text-2xl font-black tracking-tight flex items-center leading-none">
-              <span className="text-[#043e35]">Nithi&nbsp;</span>
+              <span className="text-[#043e35]">Nithi</span>
               <span className="text-[#009B67]">Pay</span>
             </div>
             <div className="text-[8px] sm:text-[9px] tracking-[0.12em] sm:tracking-[0.24em] whitespace-nowrap font-bold text-emerald-800/80 uppercase mt-0.5">
@@ -177,7 +177,7 @@ const Login = () => {
         
         {/* LEFT COLUMN: animated finance illustration, directly on the page background */}
         <section
-          aria-label="Nithi Pay finance overview"
+          aria-label="NithiPay finance overview"
           className="w-full lg:w-[53%] xl:w-[56%] flex-1 min-w-0 flex items-center justify-center"
         >
           <div className="w-full max-w-[560px] lg:max-w-none lg:w-[116%] lg:shrink-0 lg:-ml-[12%]">
@@ -200,11 +200,11 @@ const Login = () => {
               <div className="flex items-center gap-2.5 mb-1.5">
                 <img
                   src="/nithipay-logo.png"
-                  alt="Nithi Pay logo"
+                  alt="NithiPay logo"
                   className="h-9 w-9 rounded-lg object-contain shadow-2xs"
                 />
                 <div className="text-2xl font-black tracking-tight flex items-center leading-none">
-                  <span className="text-[#043e35]">Nithi&nbsp;</span>
+                  <span className="text-[#043e35]">Nithi</span>
                   <span className="text-[#009B67]">Pay</span>
                 </div>
               </div>
@@ -462,7 +462,7 @@ const Login = () => {
 
       {/* Subtle Bottom Footer Spacer */}
       <footer className="w-full text-center py-2 relative z-10 text-[11px] text-slate-400 font-medium">
-        &copy; {new Date().getFullYear()} Nithi Pay Finance Platform. All rights reserved.
+        &copy; {new Date().getFullYear()} NithiPay Finance Platform. All rights reserved.
       </footer>
 
     </div>

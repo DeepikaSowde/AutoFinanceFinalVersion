@@ -54,7 +54,7 @@ const request = async (method, path, body) => {
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError('Cannot reach the Nithi Pay API. Check your connection.', 0)
+    throw new ApiError('Cannot reach the NithiPay API. Check your connection.', 0)
   }
 
   if (response.status === 204) return null
