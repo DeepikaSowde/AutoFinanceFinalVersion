@@ -39,6 +39,7 @@ import { loadPayments } from '../services/collectionApi';
 import { parseToDate } from '../utils/dateUtils';
 import CreateReminderDrawer from '../components/reminders/CreateReminderDrawer';
 import { nameMatches } from "../utils/nameSearch";
+import useRestorableState from '../hooks/useRestorableState';
 
 const TABS = [
   'All',
@@ -88,13 +89,13 @@ export default function Reminder() {
   const canAdd = user?.role === 'admin' || Boolean(user?.permissions?.reminders?.add);
   const canEdit = user?.role === 'admin' || Boolean(user?.permissions?.reminders?.edit);
 
-  const [activeTab, setActiveTab] = useState('All');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSort, setSelectedSort] = useState('Overdue Days — High to Low');
+  const [activeTab, setActiveTab] = useRestorableState('Reminder.activeTab', 'All');
+  const [searchQuery, setSearchQuery] = useRestorableState('Reminder.searchQuery', '');
+  const [selectedSort, setSelectedSort] = useRestorableState('Reminder.selectedSort', 'Overdue Days — High to Low');
   const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useRestorableState('Reminder.currentPage', 1);
   const PAGE_SIZE = 8;
 
   const [toastMessage, setToastMessage] = useState(null);

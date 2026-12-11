@@ -49,6 +49,7 @@ import {
 import { getCurrentUser } from "../../utils/userManagementStorage";
 import { allocateInstallmentPayment, usePaymentAllocationOrder } from "../../utils/paymentAllocationSettings";
 import { nameMatches } from "../../utils/nameSearch";
+import useRestorableState from '../../hooks/useRestorableState';
 
 const formatCurrency = (value) => `₹${Math.round(Number(value || 0)).toLocaleString("en-IN")}`;
 
@@ -201,18 +202,18 @@ const Collection = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState("Today"); // "Today", "Overdue", or "History"
-  const [overdueFilter, setOverdueFilter] = useState("All"); // "All", "1", "2", "3+"
-  const [search, setSearch] = useState("");
+  const [activeTab, setActiveTab] = useRestorableState('Collection.activeTab', "Today"); // "Today", "Overdue", or "History"
+  const [overdueFilter, setOverdueFilter] = useRestorableState('Collection.overdueFilter', "All"); // "All", "1", "2", "3+"
+  const [search, setSearch] = useRestorableState('Collection.search', "");
   const [date, setDate] = useState(getLocalDateString(new Date()));
 
   // Collection History filter and pagination states
-  const [historyDateFilter, setHistoryDateFilter] = useState("Today"); // "Today", "Yesterday", "This Week", "This Month", "Custom"
-  const [historyCustomStart, setHistoryCustomStart] = useState(getLocalDateString(new Date()));
-  const [historyCustomEnd, setHistoryCustomEnd] = useState(getLocalDateString(new Date()));
-  const [historyPage, setHistoryPage] = useState(1);
+  const [historyDateFilter, setHistoryDateFilter] = useRestorableState('Collection.historyDateFilter', "Today"); // "Today", "Yesterday", "This Week", "This Month", "Custom"
+  const [historyCustomStart, setHistoryCustomStart] = useRestorableState('Collection.historyCustomStart', getLocalDateString(new Date()));
+  const [historyCustomEnd, setHistoryCustomEnd] = useRestorableState('Collection.historyCustomEnd', getLocalDateString(new Date()));
+  const [historyPage, setHistoryPage] = useRestorableState('Collection.historyPage', 1);
   const [selectedHistoryTx, setSelectedHistoryTx] = useState(null);
-  const [collectorFilter, setCollectorFilter] = useState("ALL");
+  const [collectorFilter, setCollectorFilter] = useRestorableState('Collection.collectorFilter', "ALL");
   // The signed-in user (from the session); changes only at the next sign-in.
   const [currentUser] = useState(() => getCurrentUser());
 

@@ -23,6 +23,7 @@ import { syncVehiclesWithClosedLoans } from "../utils/vehicleStatusHelper";
 
 import { formatDate, parseToDate } from "../utils/dateUtils";
 import { nameMatches } from "../utils/nameSearch";
+import useRestorableState from '../hooks/useRestorableState';
 
 const formatINR = (value) => {
   const amount = Math.round(Number(value || 0));
@@ -86,12 +87,12 @@ export default function Loans() {
 
   const [rawCustomers, setRawCustomers] = useState([]);
   const [allPayments, setAllPayments] = useState([]);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All Statuses");
-  const [frequencyFilter, setFrequencyFilter] = useState("All Frequencies");
+  const [search, setSearch] = useRestorableState('Loans.search', "");
+  const [statusFilter, setStatusFilter] = useRestorableState('Loans.statusFilter', "All Statuses");
+  const [frequencyFilter, setFrequencyFilter] = useRestorableState('Loans.frequencyFilter', "All Frequencies");
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
   const [frequencyDropdownOpen, setFrequencyDropdownOpen] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useRestorableState('Loans.currentPage', 1);
   const [viewingLoan, setViewingLoan] = useState(null);
 
   const PAGE_SIZE = 5;
@@ -274,10 +275,10 @@ export default function Loans() {
 
   // If filtered list changes, ensure current page does not stay on an invalid/empty page
   useEffect(() => {
-    if (currentPage > totalPages) {
+    if (!loading && currentPage > totalPages) {
       setCurrentPage(totalPages);
     }
-  }, [totalPages, currentPage]);
+  }, [loading, totalPages, currentPage]);
 
   const validCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
 

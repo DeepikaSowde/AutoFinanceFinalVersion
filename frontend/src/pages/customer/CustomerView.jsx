@@ -20,6 +20,7 @@ export { getPaymentInstallmentLabel };
 
 import { formatDate, formatDateTime } from '../../utils/dateUtils';
 import { maskAadhaar } from '../../utils/kyc';
+import useRestorableState from '../../hooks/useRestorableState';
 
 const formatCurrency = (value) => `₹${Math.round(Number(value || 0)).toLocaleString("en-IN")}`;
 
@@ -144,7 +145,7 @@ export const extractRecordLoanId = (record, index) => {
 };
 
 export default function CustomerView({ customerId, initialLoanId, onBack, backLabel = "Back to Customers" }) {
-  const [activeTab, setActiveTab] = useState(initialLoanId ? 'loan' : 'overview');
+  const [activeTab, setActiveTab] = useRestorableState('CustomerView.activeTab', initialLoanId ? 'loan' : 'overview');
 
   const [allData, setAllData] = useState([]);
   const [allPayments, setAllPayments] = useState([]);
@@ -303,7 +304,7 @@ export default function CustomerView({ customerId, initialLoanId, onBack, backLa
       });
   }, [allData, allPayments, customerId, initialLoanId]);
 
-  const [selectedLoanId, setSelectedLoanId] = useState(() => {
+  const [selectedLoanId, setSelectedLoanId] = useRestorableState('CustomerView.selectedLoanId', () => {
     return initialLoanId || null;
   });
 
@@ -312,10 +313,8 @@ export default function CustomerView({ customerId, initialLoanId, onBack, backLa
 
   // Synchronize selected loan safely without clobbering user selection
   useEffect(() => {
-    if (!customerLoans || customerLoans.length === 0) {
-      setSelectedLoanId(null);
-      return;
-    }
+    // Nothing to choose from yet (still loading): keep the restored choice.
+    if (!customerLoans || customerLoans.length === 0) return;
 
     const customerChanged = prevCustomerIdRef.current !== customerId;
     const initialLoanChanged = prevInitialLoanIdRef.current !== initialLoanId;

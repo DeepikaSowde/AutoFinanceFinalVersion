@@ -23,6 +23,7 @@ import LoanDetailsView from '../customer/LoanDetailsView';
 import { DATA_CHANGED_EVENT } from '../../services/api';
 import { loadCustomerEntries } from '../../services/customerApi';
 import { nameMatches } from "../../utils/nameSearch";
+import useRestorableState from '../../hooks/useRestorableState';
 
 const formatCurrency = (value) => {
   const amount = Math.round(Number(value || 0));
@@ -85,17 +86,17 @@ const ReLoanSearch = () => {
 
   // Storage data
   const [customersList, setCustomersList] = useState([]);
-  const [viewingLoanId, setViewingLoanId] = useState(null);
+  const [viewingLoanId, setViewingLoanId] = useRestorableState('ReLoanSearch.viewingLoanId', null);
 
   // Filters & Search
-  const [dateFilter, setDateFilter] = useState('all'); // 'all' | 'month' | 'week' | 'custom'
-  const [customStartDate, setCustomStartDate] = useState('');
-  const [customEndDate, setCustomEndDate] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [dateFilter, setDateFilter] = useRestorableState('ReLoanSearch.dateFilter', 'all'); // 'all' | 'month' | 'week' | 'custom'
+  const [customStartDate, setCustomStartDate] = useRestorableState('ReLoanSearch.customStartDate', '');
+  const [customEndDate, setCustomEndDate] = useRestorableState('ReLoanSearch.customEndDate', '');
+  const [searchQuery, setSearchQuery] = useRestorableState('ReLoanSearch.searchQuery', '');
 
   // Pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [currentPage, setCurrentPage] = useRestorableState('ReLoanSearch.currentPage', 1);
+  const [pageSize, setPageSize] = useRestorableState('ReLoanSearch.pageSize', 10);
 
   // Modal to initiate assessment for existing customer
   const [isAssessmentModalOpen, setIsAssessmentModalOpen] = useState(false);
@@ -292,10 +293,10 @@ const ReLoanSearch = () => {
   const validCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
 
   useEffect(() => {
-    if (currentPage > totalPages) {
+    if (customersList.length > 0 && currentPage > totalPages) {
       setCurrentPage(totalPages);
     }
-  }, [totalPages, currentPage]);
+  }, [customersList.length, totalPages, currentPage]);
 
   const paginatedReLoans = useMemo(() => {
     const start = (validCurrentPage - 1) * pageSize;

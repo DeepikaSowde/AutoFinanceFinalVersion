@@ -42,6 +42,7 @@ import {
   SESSION_UPDATE_EVENT,
 } from '../utils/userManagementStorage';
 import { nameMatches } from "../utils/nameSearch";
+import useRestorableState from '../hooks/useRestorableState';
 
 // Mapping navigation icons
 const NAV_ICONS = {
@@ -59,7 +60,7 @@ const NAV_ICONS = {
 
 const UserManagement = () => {
   // Navigation Tabs: 'users' | 'permissions'
-  const [activeTab, setActiveTab] = useState('users');
+  const [activeTab, setActiveTab] = useRestorableState('UserManagement.activeTab', 'users');
 
   // Users Data
   const [users, setUsers] = useState(() => getUsers());
@@ -67,9 +68,9 @@ const UserManagement = () => {
   const [rolePermissions, setRolePermissions] = useState(() => getRolePermissions());
 
   // Search & Filter State
-  const [searchQuery, setSearchQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState('ALL');
-  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [searchQuery, setSearchQuery] = useRestorableState('UserManagement.searchQuery', '');
+  const [roleFilter, setRoleFilter] = useRestorableState('UserManagement.roleFilter', 'ALL');
+  const [statusFilter, setStatusFilter] = useRestorableState('UserManagement.statusFilter', 'ALL');
 
   // Modals
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);

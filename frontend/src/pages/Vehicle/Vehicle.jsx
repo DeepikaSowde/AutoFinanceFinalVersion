@@ -13,6 +13,7 @@ import VehicleExpenseHistoryModal from '../../components/vehicle/VehicleExpenseH
 import ForeclosureAnalyticsTab from './ForeclosureAnalyticsTab';
 import { getEffectiveVehicleStatus, syncVehiclesWithClosedLoans } from '../../utils/vehicleStatusHelper';
 import { nameMatches } from "../../utils/nameSearch";
+import useRestorableState from '../../hooks/useRestorableState';
 
 /**
  * Vehicle Management Page matching visual reference:
@@ -32,18 +33,20 @@ const Vehicle = () => {
   // Selected vehicle for details view; a loanId / vehicleId / regNo in the URL
   // opens it once the vehicles have loaded (see the effect further down).
   const [selectedVehicle, setSelectedVehicle] = useState(null);
+  // Which details screen is open, so a refresh returns to it.
+  const [openVehicleId, setOpenVehicleId] = useRestorableState('Vehicle.openVehicleId', null);
 
   // Selected vehicle for expense history modal
   const [expenseHistoryVehicle, setExpenseHistoryVehicle] = useState(null);
 
   // Tab filter: 'all' | 'seized' | 'sold'
-  const [activeTab, setActiveTab] = useState('all');
+  const [activeTab, setActiveTab] = useRestorableState('Vehicle.activeTab', 'all');
 
   // Search input query
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useRestorableState('Vehicle.searchQuery', '');
 
   // Vehicle type filter
-  const [selectedType, setSelectedType] = useState('All Vehicle Types');
+  const [selectedType, setSelectedType] = useRestorableState('Vehicle.selectedType', 'All Vehicle Types');
 
   // Loans (each with its vehicle) from the API; reloaded after any save, so a
   // seizure, release or sale shows up straight away.
@@ -190,8 +193,13 @@ const Vehicle = () => {
       setActiveVehicleForModal(rec);
     } else {
       setSelectedVehicle(rec);
+      setOpenVehicleId(rec.vehicleId);
     }
   };
+
+  // After a refresh: reopen that vehicle once the list has loaded.
+  const restoredVehicle = !selectedVehicle && openVehicleId ? allVehicles.find((v) => v.vehicleId === openVehicleId) : null;
+  if (restoredVehicle) setSelectedVehicle(restoredVehicle);
 
   // If viewing details of a non-active vehicle (Seized, Released, Sold), render VehicleDetailsView full-page
   if (selectedVehicle) {
@@ -203,6 +211,7 @@ const Vehicle = () => {
             onViewExpenseHistory={(rec) => setExpenseHistoryVehicle(rec)}
             onBack={() => {
               setSelectedVehicle(null);
+              setOpenVehicleId(null);
               if (location.state?.from) {
                 navigate(location.state.from, { replace: true });
                 return;

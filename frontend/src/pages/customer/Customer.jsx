@@ -21,6 +21,7 @@ import CustomerView from "./CustomerView";
 import { calculateLoanOutstanding } from "../../utils/loanCalculations";
 import { syncVehiclesWithClosedLoans } from "../../utils/vehicleStatusHelper";
 import { nameMatches } from "../../utils/nameSearch";
+import useRestorableState from '../../hooks/useRestorableState';
 
 const formatCurrency = (value) => {
   const amount = Math.round(Number(value || 0));
@@ -114,16 +115,16 @@ const Customer = () => {
   const [customerData, setCustomerData] = useState([]);
   const [allPayments, setAllPayments] = useState([]);
 
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("All");
+  const [search, setSearch] = useRestorableState('Customer.search', "");
+  const [status, setStatus] = useRestorableState('Customer.status', "All");
   const [statusOpen, setStatusOpen] = useState(false);
-  const [selectedCustomerId, setSelectedCustomerId] = useState(null);
-  const [selectedLoanId, setSelectedLoanId] = useState(null);
+  const [selectedCustomerId, setSelectedCustomerId] = useRestorableState('Customer.selectedCustomerId', null);
+  const [selectedLoanId, setSelectedLoanId] = useRestorableState('Customer.selectedLoanId', null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useRestorableState('Customer.currentPage', 1);
   const ITEMS_PER_PAGE = 5;
 
   useEffect(() => {
@@ -245,10 +246,10 @@ const Customer = () => {
   const validCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
 
   useEffect(() => {
-    if (currentPage > totalPages) {
+    if (!loading && currentPage > totalPages) {
       setCurrentPage(totalPages);
     }
-  }, [totalPages, currentPage]);
+  }, [loading, totalPages, currentPage]);
 
   const paginatedCustomers = useMemo(() => {
     const start = (validCurrentPage - 1) * ITEMS_PER_PAGE;

@@ -29,17 +29,18 @@ import DateRangeFilter from '../../components/DateRangeFilter';
 import { UPDATE_EVENT_NAME } from '../../utils/guarantorReferralStorage';
 import { getEligibleIncomeTransactions, calculateTotalInflow } from '../../utils/incomeCalculations';
 import { nameMatches } from "../../utils/nameSearch";
+import useRestorableState from '../../hooks/useRestorableState';
 
 const IncomeView = ({ data }) => {
-  const [search, setSearch] = useState('');
-  const [dateFilter, setDateFilter] = useState('All Time');
-  const [customStart, setCustomStart] = useState('');
-  const [customEnd, setCustomEnd] = useState('');
-  const [typeFilter, setTypeFilter] = useState('All');
-  const [entityFilter, setEntityFilter] = useState('All'); // 'All' | 'Customer' | 'Investor'
-  const [selectedCustomerId, setSelectedCustomerId] = useState('All');
-  const [selectedInvestorId, setSelectedInvestorId] = useState('All');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [search, setSearch] = useRestorableState('IncomeView.search', '');
+  const [dateFilter, setDateFilter] = useRestorableState('IncomeView.dateFilter', 'All Time');
+  const [customStart, setCustomStart] = useRestorableState('IncomeView.customStart', '');
+  const [customEnd, setCustomEnd] = useRestorableState('IncomeView.customEnd', '');
+  const [typeFilter, setTypeFilter] = useRestorableState('IncomeView.typeFilter', 'All');
+  const [entityFilter, setEntityFilter] = useRestorableState('IncomeView.entityFilter', 'All'); // 'All' | 'Customer' | 'Investor'
+  const [selectedCustomerId, setSelectedCustomerId] = useRestorableState('IncomeView.selectedCustomerId', 'All');
+  const [selectedInvestorId, setSelectedInvestorId] = useRestorableState('IncomeView.selectedInvestorId', 'All');
+  const [currentPage, setCurrentPage] = useRestorableState('IncomeView.currentPage', 1);
   const [viewTransaction, setViewTransaction] = useState(null);
   const [, setRefreshCount] = useState(0);
 

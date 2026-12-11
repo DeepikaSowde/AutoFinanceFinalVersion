@@ -25,6 +25,7 @@ import { loadCustomerEntries } from "../services/customerApi";
 import { loadPayments } from "../services/collectionApi";
 import { formatDate, parseToDate, getLocalDateString } from "../utils/dateUtils";
 import { nameMatches } from "../utils/nameSearch";
+import useRestorableState from '../hooks/useRestorableState';
 
 // Dedicated 3-wheeler auto-rickshaw icon in matching stroke style
 const ThreeWheelerIcon = ({ className = "h-3.5 w-3.5 shrink-0" }) => (
@@ -62,17 +63,17 @@ export default function SmartSearch() {
   const navigate = useNavigate();
 
   // Search input
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useRestorableState('SmartSearch.searchQuery', "");
 
   // Five Filter states (User-controlled inputs)
-  const [customerStatusInput, setCustomerStatusInput] = useState("All Customers");
-  const [loanStatusInput, setLoanStatusInput] = useState("All Loans");
-  const [dueDateInput, setDueDateInput] = useState("");
-  const [vehicleTypeInput, setVehicleTypeInput] = useState("All Vehicle Types");
-  const [frequencyInput, setFrequencyInput] = useState("All Frequencies");
+  const [customerStatusInput, setCustomerStatusInput] = useRestorableState('SmartSearch.customerStatusInput', "All Customers");
+  const [loanStatusInput, setLoanStatusInput] = useRestorableState('SmartSearch.loanStatusInput', "All Loans");
+  const [dueDateInput, setDueDateInput] = useRestorableState('SmartSearch.dueDateInput', "");
+  const [vehicleTypeInput, setVehicleTypeInput] = useRestorableState('SmartSearch.vehicleTypeInput', "All Vehicle Types");
+  const [frequencyInput, setFrequencyInput] = useRestorableState('SmartSearch.frequencyInput', "All Frequencies");
 
   // Applied Filter states (Committed when clicking "Apply Filters")
-  const [appliedFilters, setAppliedFilters] = useState({
+  const [appliedFilters, setAppliedFilters] = useRestorableState('SmartSearch.appliedFilters', {
     customerStatus: "All Customers",
     loanStatus: "All Loans",
     dueDate: "",
@@ -81,10 +82,10 @@ export default function SmartSearch() {
   });
 
   // Quick-Filter state: null | 'overdue' | 'penalty' | 'partial'
-  const [quickFilter, setQuickFilter] = useState(null);
+  const [quickFilter, setQuickFilter] = useRestorableState('SmartSearch.quickFilter', null);
 
   // Pagination state: Exactly 5 records per page
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useRestorableState('SmartSearch.currentPage', 1);
   const PAGE_SIZE = 5;
 
   // View Schedule Modal state
@@ -362,9 +363,13 @@ export default function SmartSearch() {
   }, [enrichedRecords, searchQuery, appliedFilters, quickFilter]);
 
   // Reset to page 1 whenever search, filters, or quick-filters change
-  useEffect(() => {
+  // (adjusted during render, so a restored page number is not reset on load)
+  const filterKey = JSON.stringify([searchQuery, appliedFilters, quickFilter]);
+  const [pagedFilterKey, setPagedFilterKey] = useState(filterKey);
+  if (pagedFilterKey !== filterKey) {
+    setPagedFilterKey(filterKey);
     setCurrentPage(1);
-  }, [searchQuery, appliedFilters, quickFilter]);
+  }
 
   // Paginated records for table view (Exactly 5 per page)
   const totalResults = filteredRecords.length;

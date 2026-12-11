@@ -26,11 +26,12 @@ import {
 
 import { formatDate } from "../../utils/dateUtils";
 import { nameMatches } from "../../utils/nameSearch";
+import useRestorableState from '../../hooks/useRestorableState';
 
 const formatCurrency = (value) => `₹${Math.round(Number(value || 0)).toLocaleString("en-IN")}`;
 
 const Investors = () => {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useRestorableState('Investors.search', "");
   
   const [investors, setInvestors] = useState([]);
   const [freezeInfo, setFreezeInfo] = useState({ frozen: false, date: null });

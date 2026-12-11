@@ -56,6 +56,7 @@ const formatAadhaarDisplay = (val) => {
 import { formatDate } from "../../utils/dateUtils";
 import { nameMatches } from "../../utils/nameSearch";
 import { validateAadhaar } from "../../utils/kyc";
+import useRestorableState from '../../hooks/useRestorableState';
 
 const formatAddedDate = (dateString) => formatDate(dateString);
 
@@ -65,7 +66,7 @@ const GuarantorReferral = () => {
   // Page state
   const [records, setRecords] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useRestorableState('GuarantorReferral.searchQuery', "");
   const [selectedRecord, setSelectedRecord] = useState(null); // For Details view
   const [previewDoc, setPreviewDoc] = useState(null); // For Document viewer
 

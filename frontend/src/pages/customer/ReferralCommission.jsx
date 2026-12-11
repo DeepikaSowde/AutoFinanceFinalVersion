@@ -27,6 +27,7 @@ import { DATA_CHANGED_EVENT, apiGet, apiPost } from "../../services/api";
 import { loadCustomerEntries } from "../../services/customerApi";
 import { markReferralCommissionPaid, updateReferralCommissionRate } from "../../utils/guarantorReferralStorage";
 import { nameMatches } from "../../utils/nameSearch";
+import useRestorableState from '../../hooks/useRestorableState';
 
 
 // Helper: Format Currency
@@ -63,8 +64,8 @@ const ReferralCommission = () => {
   const navigate = useNavigate();
 
   const [commissions, setCommissions] = useState([]);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All"); // "All" | "Pending" | "Paid"
+  const [search, setSearch] = useRestorableState('ReferralCommission.search', "");
+  const [statusFilter, setStatusFilter] = useRestorableState('ReferralCommission.statusFilter', "All"); // "All" | "Pending" | "Paid"
   
   // Modal states
   const [payModalItem, setPayModalItem] = useState(null);

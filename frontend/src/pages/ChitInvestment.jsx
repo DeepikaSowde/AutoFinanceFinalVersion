@@ -26,13 +26,14 @@ import {
   saveChitTransaction
 } from '../utils/chitStorage';
 import { formatDate } from '../utils/dateUtils';
+import useRestorableState from '../hooks/useRestorableState';
 
 const ChitInvestment = () => {
   const [companies, setCompanies] = useState([]);
   const [transactions, setTransactions] = useState([]);
   // Month and Year filters: "All" or 2-digit month ("01"-"12") and 4-digit year ("2026")
-  const [selectedMonth, setSelectedMonth] = useState("All");
-  const [selectedYear, setSelectedYear] = useState("All");
+  const [selectedMonth, setSelectedMonth] = useRestorableState('ChitInvestment.selectedMonth', "All");
+  const [selectedYear, setSelectedYear] = useRestorableState('ChitInvestment.selectedYear', "All");
 
   // Calendar-style Month/Year Picker Popover States
   const [showMonthPicker, setShowMonthPicker] = useState(false);
@@ -65,14 +66,14 @@ const ChitInvestment = () => {
   }, []);
 
   // Company and Chit filter states
-  const [selectedCompanyId, setSelectedCompanyId] = useState("All");
-  const [selectedChitId, setSelectedChitId] = useState("All");
+  const [selectedCompanyId, setSelectedCompanyId] = useRestorableState('ChitInvestment.selectedCompanyId', "All");
+  const [selectedChitId, setSelectedChitId] = useRestorableState('ChitInvestment.selectedChitId', "All");
 
   // Transaction Tabs: All Transactions, Income, Expense
-  const [activeTab, setActiveTab] = useState("All Transactions");
+  const [activeTab, setActiveTab] = useRestorableState('ChitInvestment.activeTab', "All Transactions");
 
   // Pagination State (Change 1: Max 6 transaction rows per page)
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useRestorableState('ChitInvestment.currentPage', 1);
   const PAGE_SIZE = 6;
 
   // Modal States
@@ -81,7 +82,7 @@ const ChitInvestment = () => {
   const [showCompanyDetailsModal, setShowCompanyDetailsModal] = useState(false);
   const [showChitDetailsModal, setShowChitDetailsModal] = useState(false);
   // Target chit state for Chit Details popup (allows viewing specific chit from inside company popup or header button)
-  const [viewingChitId, setViewingChitId] = useState(null);
+  const [viewingChitId, setViewingChitId] = useRestorableState('ChitInvestment.viewingChitId', null);
 
   // Form states for Add Chit Transaction
   const [txType, setTxType] = useState("Chit Paid"); // "Chit Paid" or "Chit Income"
@@ -134,9 +135,13 @@ const ChitInvestment = () => {
   };
 
   // Reset pagination whenever any filter or tab changes
-  useEffect(() => {
+  // (adjusted during render, so a restored page number is not reset on load)
+  const filterKey = JSON.stringify([selectedMonth, selectedYear, selectedCompanyId, selectedChitId, activeTab]);
+  const [pagedFilterKey, setPagedFilterKey] = useState(filterKey);
+  if (pagedFilterKey !== filterKey) {
+    setPagedFilterKey(filterKey);
     setCurrentPage(1);
-  }, [selectedMonth, selectedYear, selectedCompanyId, selectedChitId, activeTab]);
+  }
 
   // Available chits for the selected company filter
   const availableFilterChits = useMemo(() => {

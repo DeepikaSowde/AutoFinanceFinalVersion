@@ -34,6 +34,7 @@ import { validateVehicleInfo, vehicleInfoHasErrors } from '../utils/vehicleInfo'
 import { useVehicleCatalog } from '../services/vehicleCatalogApi'
 import { commissionAmountFor, formsFor, personHasErrors, shownPersonErrors, validatePerson } from '../utils/personDetails'
 import { apiGet } from '../services/api'
+import useRestorableState from '../hooks/useRestorableState';
 
 const STEPS = [
   { key: 'customer', labelKey: 'app.steps.customer', titleKey: 'app.titles.customer', subtitleKey: 'app.subtitles.customer' },
@@ -142,8 +143,8 @@ const Stepper = ({ current, onStepClick, t }) => (
 const NewLoan = () => {
   const { t } = useTranslation()
 
-  const [step, setStep] = useState(0)
-  const [loanSubTab, setLoanSubTab] = useState('loan')
+  const [step, setStep] = useRestorableState('NewLoan.step', 0)
+  const [loanSubTab, setLoanSubTab] = useRestorableState('NewLoan.loanSubTab', 'loan')
 
   // The unfinished form kept in this browser. A Re-Loan's form (with the
   // existing customer's id) is only reused when this page was opened for that
@@ -170,6 +171,12 @@ const NewLoan = () => {
     return { saved, restoredName: hasWork ? saved.customer?.name || saved.customer?.mobile || saved.vehicle?.regNo : '' }
   })
   const [restoredName, setRestoredName] = useState(boot.restoredName)
+
+  // A remembered step only makes sense with the form that was being filled in.
+  useEffect(() => {
+    if (!boot.saved) setStep(0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const [form, setForm] = useState(() => {
     const saved = boot.saved
@@ -360,7 +367,7 @@ const NewLoan = () => {
   // for a live vehicle that already has it).
   const [chassisError, setChassisError] = useState('')
   // The open part of the Vehicle step: 'vehicle' | 'registration' | 'insurance'.
-  const [vehicleSection, setVehicleSection] = useState('vehicle')
+  const [vehicleSection, setVehicleSection] = useRestorableState('NewLoan.vehicleSection', 'vehicle')
   const openVehicleSection = (section) => {
     setStep(1)
     setVehicleSection(section)
@@ -544,7 +551,7 @@ const NewLoan = () => {
   // follow the values as they are fixed. Save Draft never checks.
   const noneShown = { guarantor: {}, referral: {} }
   const [personShown, setPersonShown] = useState(noneShown)
-  const [activePerson, setActivePerson] = useState('guarantor')
+  const [activePerson, setActivePerson] = useRestorableState('NewLoan.activePerson', 'guarantor')
   const resetPersonChecks = () => {
     setPersonShown(noneShown)
     setActivePerson('guarantor')

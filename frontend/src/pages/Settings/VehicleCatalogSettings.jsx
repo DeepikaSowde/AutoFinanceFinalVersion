@@ -16,6 +16,7 @@ import {
 
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '../../services/api';
 import { clearVehicleCatalogCache } from '../../services/vehicleCatalogApi';
+import useRestorableState from '../../hooks/useRestorableState';
 
 // Settings -> Vehicle Catalog (admin). The master list comes from MotoLend;
 // here the admin switches off what their company does not finance (their
@@ -218,9 +219,9 @@ const VehicleCatalogSettings = () => {
   const navigate = useNavigate();
   const [catalog, setCatalog] = useState(null);
   const [loadError, setLoadError] = useState('');
-  const [categoryId, setCategoryId] = useState(null);
-  const [openBrands, setOpenBrands] = useState({});
-  const [search, setSearch] = useState('');
+  const [categoryId, setCategoryId] = useRestorableState('VehicleCatalogSettings.categoryId', null);
+  const [openBrands, setOpenBrands] = useRestorableState('VehicleCatalogSettings.openBrands', {});
+  const [search, setSearch] = useRestorableState('VehicleCatalogSettings.search', '');
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
   const [dialog, setDialog] = useState(null); // { model? }

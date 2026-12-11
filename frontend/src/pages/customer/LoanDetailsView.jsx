@@ -59,6 +59,7 @@ const formatCurrency = (value) => {
 
 import { formatDate, formatDateTimeParts, parseToDate } from "../../utils/dateUtils";
 import { foreclosureDateOf } from "../../utils/foreclosureDate";
+import useRestorableState from '../../hooks/useRestorableState';
 
 const formatDateTime = (dateString, record = null) => formatDateTimeParts(dateString, record);
 
@@ -91,7 +92,7 @@ export default function LoanDetailsView({ loanId: propLoanId, customerId: propCu
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState("loanDetails");
+  const [activeTab, setActiveTab] = useRestorableState('LoanDetailsView.activeTab', "loanDetails");
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedInstallmentForHistory, setSelectedInstallmentForHistory] = useState(null);
 

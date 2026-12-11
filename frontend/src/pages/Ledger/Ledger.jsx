@@ -25,16 +25,17 @@ import {
 import { isDateInRange, formatDateTimeParts, getLocalDateString } from "../../utils/dateUtils";
 import DateRangeFilter from "../../components/DateRangeFilter";
 import { calculateTotalInflow } from "../../utils/incomeCalculations";
+import useRestorableState from '../../hooks/useRestorableState';
 
 const formatCurrency = (value) => `₹${Math.round(Number(value || 0)).toLocaleString("en-IN")}`;
 
 const Ledger = () => {
-  const [filter, setFilter] = useState("Ledger");
-  const [search, setSearch] = useState("");
-  const [dateFilter, setDateFilter] = useState("All Time");
-  const [customStart, setCustomStart] = useState("");
-  const [customEnd, setCustomEnd] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
+  const [filter, setFilter] = useRestorableState('Ledger.filter', "Ledger");
+  const [search, setSearch] = useRestorableState('Ledger.search', "");
+  const [dateFilter, setDateFilter] = useRestorableState('Ledger.dateFilter', "All Time");
+  const [customStart, setCustomStart] = useRestorableState('Ledger.customStart', "");
+  const [customEnd, setCustomEnd] = useRestorableState('Ledger.customEnd', "");
+  const [currentPage, setCurrentPage] = useRestorableState('Ledger.currentPage', 1);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const [data, setData] = useState({ investors: [], customers: [], payments: [], incomeData: [], expenseData: [], vehicleSales: [] });

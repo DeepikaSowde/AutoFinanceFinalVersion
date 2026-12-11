@@ -23,15 +23,16 @@ const ExpenseSummaryCard = ({ icon: Icon, title, value, subtext, valueColor = "t
 import { isDateInRange, formatDate, formatDateTime } from '../../utils/dateUtils';
 import DateRangeFilter from '../../components/DateRangeFilter';
 import { nameMatches } from "../../utils/nameSearch";
+import useRestorableState from '../../hooks/useRestorableState';
 
 const ExpenseView = ({ onAddExpense, data }) => {
-  const [search, setSearch] = useState('');
-  const [dateFilter, setDateFilter] = useState('All Time');
-  const [customStart, setCustomStart] = useState('');
-  const [customEnd, setCustomEnd] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('All');
-  const [selectedInvestorId, setSelectedInvestorId] = useState('All');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [search, setSearch] = useRestorableState('ExpenseView.search', '');
+  const [dateFilter, setDateFilter] = useRestorableState('ExpenseView.dateFilter', 'All Time');
+  const [customStart, setCustomStart] = useRestorableState('ExpenseView.customStart', '');
+  const [customEnd, setCustomEnd] = useRestorableState('ExpenseView.customEnd', '');
+  const [categoryFilter, setCategoryFilter] = useRestorableState('ExpenseView.categoryFilter', 'All');
+  const [selectedInvestorId, setSelectedInvestorId] = useRestorableState('ExpenseView.selectedInvestorId', 'All');
+  const [currentPage, setCurrentPage] = useRestorableState('ExpenseView.currentPage', 1);
   const [viewTransaction, setViewTransaction] = useState(null);
 
   // Loaded from the API by the Ledger page.

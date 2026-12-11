@@ -11,14 +11,14 @@ import CapitalPositionCard from '../components/dashboard/CapitalPositionCard';
 import OperationalDashboard from '../components/dashboard/OperationalDashboard';
 import DashboardLanguageSwitch from '../components/dashboard/DashboardLanguageSwitch';
 import { useLanguage } from '../i18n/languageContext';
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
+import useRestorableState from '../hooks/useRestorableState';
 
 const Dashboard = () => {
-  const [dateFilter, setDateFilter] = useState({ filterType: 'all', label: 'All Months' });
+  const [dateFilter, setDateFilter] = useRestorableState('Dashboard.dateFilter', { filterType: 'all', label: 'All Months' });
   const { data, loading } = useDashboardData(dateFilter);
-  const [activeTab, setActiveTab] = useState('financial');
+  const [activeTab, setActiveTab] = useRestorableState('Dashboard.activeTab', 'financial');
   const navigate = useNavigate();
   const { language, setLanguage } = useLanguage();
 

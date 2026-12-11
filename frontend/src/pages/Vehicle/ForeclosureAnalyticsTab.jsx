@@ -36,6 +36,7 @@ import { formatDate } from '../../utils/dateUtils';
 import { useVehicleImage } from '../../utils/vehicleImageHelper';
 import { nameMatches } from "../../utils/nameSearch";
 import { profitLossTrend } from '../../utils/profitLossTrend';
+import useRestorableState from '../../hooks/useRestorableState';
 
 // Helper for Indian Rupee formatting
 const formatINR = (val) => {
@@ -109,10 +110,10 @@ const RecordsViewAllModal = ({
   isProfitMode,
   onViewDetails,
 }) => {
-  const [search, setSearch] = useState('');
-  const [sortBy, setSortBy] = useState('amount');
-  const [sortDir, setSortDir] = useState('desc');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useRestorableState('ForeclosureAnalyticsTab.search1', '');
+  const [sortBy, setSortBy] = useRestorableState('ForeclosureAnalyticsTab.sortBy1', 'amount');
+  const [sortDir, setSortDir] = useRestorableState('ForeclosureAnalyticsTab.sortDir1', 'desc');
+  const [page, setPage] = useRestorableState('ForeclosureAnalyticsTab.page1', 1);
   const pageSize = 8;
 
   if (!isOpen) return null;
@@ -352,10 +353,10 @@ const ModelPerformanceViewAllModal = ({
   onClose,
   records,
 }) => {
-  const [search, setSearch] = useState('');
-  const [sortBy, setSortBy] = useState('total');
-  const [sortDir, setSortDir] = useState('desc');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useRestorableState('ForeclosureAnalyticsTab.search2', '');
+  const [sortBy, setSortBy] = useRestorableState('ForeclosureAnalyticsTab.sortBy2', 'total');
+  const [sortDir, setSortDir] = useRestorableState('ForeclosureAnalyticsTab.sortDir2', 'desc');
+  const [page, setPage] = useRestorableState('ForeclosureAnalyticsTab.page2', 1);
   const pageSize = 10;
 
   if (!isOpen) return null;
@@ -563,14 +564,14 @@ const ForeclosureAnalyticsTab = ({ allVehicles = [], rawRecords = [], onViewDeta
   // -------------------------------------------------------------
   // 1. FILTER STATES
   // -------------------------------------------------------------
-  const [dateRangePreset, setDateRangePreset] = useState('All');
-  const [customStartDate, setCustomStartDate] = useState('');
-  const [customEndDate, setCustomEndDate] = useState('');
-  const [branchFilter, setBranchFilter] = useState('All');
-  const [modelFilter, setModelFilter] = useState('All');
-  const [yearFilter, setYearFilter] = useState('All');
-  const [ownershipFilter, setOwnershipFilter] = useState('All');
-  const [statusFilter, setStatusFilter] = useState('All');
+  const [dateRangePreset, setDateRangePreset] = useRestorableState('ForeclosureAnalyticsTab.dateRangePreset', 'All');
+  const [customStartDate, setCustomStartDate] = useRestorableState('ForeclosureAnalyticsTab.customStartDate', '');
+  const [customEndDate, setCustomEndDate] = useRestorableState('ForeclosureAnalyticsTab.customEndDate', '');
+  const [branchFilter, setBranchFilter] = useRestorableState('ForeclosureAnalyticsTab.branchFilter', 'All');
+  const [modelFilter, setModelFilter] = useRestorableState('ForeclosureAnalyticsTab.modelFilter', 'All');
+  const [yearFilter, setYearFilter] = useRestorableState('ForeclosureAnalyticsTab.yearFilter', 'All');
+  const [ownershipFilter, setOwnershipFilter] = useRestorableState('ForeclosureAnalyticsTab.ownershipFilter', 'All');
+  const [statusFilter, setStatusFilter] = useRestorableState('ForeclosureAnalyticsTab.statusFilter', 'All');
 
   // Trend timeframe selector ('Last 3 Months' default matching screenshot)
   const [trendTimeframe, setTrendTimeframe] = useState('Last 3 Months');

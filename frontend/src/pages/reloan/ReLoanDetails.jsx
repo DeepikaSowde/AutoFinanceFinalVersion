@@ -31,6 +31,7 @@ import { loadPayments } from '../../services/collectionApi';
 import { extractRecordCustomerId, extractRecordLoanId } from '../customer/CustomerView';
 import { saveCustomerOnboarding } from '../../utils/customerOnboardingStorage';
 import { parseToDate } from '../../utils/dateUtils';
+import useRestorableState from '../../hooks/useRestorableState';
 
 const formatCurrency = (val) => {
   const num = Math.round(Number(val || 0));
@@ -86,8 +87,11 @@ const ReLoanDetails = () => {
   // 1. 'READY': Default state before scanning (shows only centered scanner illustration & Start Scan)
   // 2. 'SCANNING': 2-column checklist (4 left, 4 right) with active sequential scan animation
   // 3. 'RESULT': Overall recommendation & findings summary with Re-Run button
-  const [assessmentState, setAssessmentState] = useState('READY'); // 'READY' | 'SCANNING' | 'RESULT'
-  const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [scanStarted, setScanStarted] = useState(false);
+  const [assessmentState, setAssessmentState] = useRestorableState('ReLoanDetails.assessmentState', 'READY'); // 'READY' | 'SCANNING' | 'RESULT'
+  // A refresh during the scan cannot resume its timer: offer to start it again.
+  if (assessmentState === 'SCANNING' && !scanStarted) setAssessmentState('READY');
+  const [currentStepIndex, setCurrentStepIndex] = useRestorableState('ReLoanDetails.currentStepIndex', 0);
   const scanTimerRef = useRef(null);
 
   // Loans, payments, penalties and the Re-Loan policy from the API; reloaded
@@ -468,6 +472,7 @@ const ReLoanDetails = () => {
     if (assessmentState === 'SCANNING') return; // Prevent repeated execution while in progress
     if (scanTimerRef.current) clearInterval(scanTimerRef.current);
 
+    setScanStarted(true);
     setAssessmentState('SCANNING');
     setCurrentStepIndex(0);
 
