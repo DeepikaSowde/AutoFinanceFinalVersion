@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { DATA_CHANGED_EVENT } from '../../services/api';
+import { DATA_CHANGED_EVENT, getSessionUser } from '../../services/api';
+import EditCustomerModal from './EditCustomerModal';
 import { loadCustomerEntries } from '../../services/customerApi';
 import { loadPayments } from '../../services/collectionApi';
 import { 
@@ -148,6 +149,7 @@ export default function CustomerView({ customerId, initialLoanId, onBack, backLa
   const [allData, setAllData] = useState([]);
   const [allPayments, setAllPayments] = useState([]);
   const [loadError, setLoadError] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
 
   // Loans and payments come from the API, and reload after any save (e.g. a
   // payment recorded from the loan details).
@@ -382,6 +384,22 @@ export default function CustomerView({ customerId, initialLoanId, onBack, backLa
   const customerSince = primaryCustomer.applicationDate || new Date().toISOString().slice(0, 10);
   const displayCustomerId = selectedLoanData.customerId || primaryRecord.customerId || customerId || '—';
 
+  // A "Referred By" corrected on this page applies to the loans that existed
+  // then; a later re-loan shows its own referrer. The loan and its commission
+  // keep the name they were recorded with.
+  const loanReferrer = selectedLoanData.referral?.fullName || selectedLoanData.referral?.name || selectedLoanData.loan?.referredBy || '';
+  const editedAt = primaryCustomer.referredByEditedAt;
+  const referrerEdited = Boolean(editedAt) && !(selectedLoanData.createdAt > editedAt);
+  const referredBy = referrerEdited ? primaryCustomer.referredBy : loanReferrer || primaryCustomer.referredBy || '';
+  // The register ID belongs to the loan's referrer, not to a different name.
+  const referrerReplaced = referrerEdited && referredBy !== loanReferrer;
+
+  const user = getSessionUser();
+  const canEdit = Boolean(
+    primaryCustomer.customerId &&
+    (user?.role === 'admin' || user?.permissions?.customers?.edit || user?.permissions?.loans?.edit)
+  );
+
   const totalLoans = customerLoans.length;
   const activeLoans = customerLoans.filter(l => l.status === 'Active' || l.status === 'Overdue').length;
   const totalOutstanding = customerLoans.reduce((sum, l) => sum + (Number(l.outstandingAmount) || 0), 0);
@@ -578,6 +596,13 @@ export default function CustomerView({ customerId, initialLoanId, onBack, backLa
 
   return (
     <div className="min-h-screen bg-white">
+      {isEditing && (
+        <EditCustomerModal
+          customerId={primaryCustomer.customerId}
+          initial={{ ...primaryCustomer, referredBy }}
+          onClose={() => setIsEditing(false)}
+        />
+      )}
       {loadError && (
         <div role="alert" className="mx-4 mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:mx-6 lg:mx-8">
           Could not load this customer: {loadError}
@@ -614,9 +639,15 @@ export default function CustomerView({ customerId, initialLoanId, onBack, backLa
           </div>
 
           <div className="flex items-center gap-2">
-            <button className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50 hover:border-emerald-200">
-              <Edit className="h-4 w-4" /> View / Edit
-            </button>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => setIsEditing(true)}
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50 hover:border-emerald-200 cursor-pointer"
+              >
+                <Edit className="h-4 w-4" /> View / Edit
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -848,14 +879,9 @@ export default function CustomerView({ customerId, initialLoanId, onBack, backLa
                     <div className="col-span-1 sm:col-span-2 border-t border-slate-100 pt-4 mt-1 grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FieldValue
                         label="Referred By"
-                        value={
-                          selectedLoanData.referral?.fullName ||
-                          selectedLoanData.referral?.name ||
-                          selectedLoanData.loan?.referredBy ||
-                          selectedLoanData.customer?.referredBy
-                        }
+                        value={referredBy}
                       />
-                      {(selectedLoanData.referral?.referralId || selectedLoanData.referral?.id) && (
+                      {!referrerReplaced && (selectedLoanData.referral?.referralId || selectedLoanData.referral?.id) && (
                         <FieldValue
                           label="Referral ID"
                           value={selectedLoanData.referral.referralId || selectedLoanData.referral.id}
@@ -867,7 +893,7 @@ export default function CustomerView({ customerId, initialLoanId, onBack, backLa
                           value={`₹${Number(selectedLoanData.referral.commissionAmount).toLocaleString('en-IN')}${selectedLoanData.referral.commissionPercentage
                               ? ` (${selectedLoanData.referral.commissionPercentage}%)`
                               : ''
-                            } — ${selectedLoanData.referral.payCommission ? 'Paid' : 'Pending'}`}
+                            } — ${selectedLoanData.referral.payCommission ? 'Paid' : 'Pending'}${referrerReplaced && loanReferrer ? ` (to ${loanReferrer})` : ''}`}
                         />
                       )}
                     </div>

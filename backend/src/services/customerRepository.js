@@ -16,7 +16,7 @@ import { assertValidMobile } from "./mobile.js";
 import { assertValidApplicationDate } from "./applicationDate.js";
 import { assertValidFirstDueDate } from "./firstDueDate.js";
 import { assertRegistrationDetails } from "./registrationInfo.js";
-import { checkChangedCustomerDetails, checkNewCustomerDetails } from "./customerDetails.js";
+import { checkChangedCustomerDetails, checkNewCustomerDetails, cleanName, customerNameError } from "./customerDetails.js";
 import { checkChangedCustomerKyc, checkNewCustomerKyc } from "./kyc.js";
 import { assertRegNoAvailable, assertVehiclePhoto, checkVehicleFields, compactRegNo, formatRegNo } from "./vehicleInfo.js";
 import { assertMobileNotRegistered, existingCustomerMessage, findCustomersByIdentity } from "./existingRecords.js";
@@ -662,6 +662,17 @@ export const updateCustomer = async (customerId, payload = {}) => {
         personal: checkChangedCustomerDetails(payload.customer.personal, existing.customer.personal),
       },
     };
+  }
+  // A corrected "Referred By" is dated, so screens show it for the loans that
+  // exist now. The loan's own referral and commission are left as recorded.
+  const newReferrer = payload.customer?.personal?.referredBy;
+  if (newReferrer !== undefined && String(newReferrer).trim() !== String(existing.customer.personal?.referredBy ?? "").trim()) {
+    const referredBy = cleanName(newReferrer);
+    if (referredBy && customerNameError(referredBy)) {
+      throw Object.assign(new Error("Referred By can only have letters, spaces, and . ' - (at most 100)."), { statusCode: 400 });
+    }
+    const personal = { ...payload.customer.personal, referredBy, referredByEditedAt: new Date().toISOString() };
+    payload = { ...payload, customer: { ...payload.customer, personal } };
   }
   // KYC numbers that change, and newly added KYC files.
   if (payload.customer) {

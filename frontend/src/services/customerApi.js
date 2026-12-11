@@ -458,6 +458,7 @@ const toEntry = (record, loan, commissions = []) => {
       residenceType: personal.residenceType || '',
       referredBy: personal.referredBy || '',
       referredByPercentage: personal.referredByPercentage || '',
+      referredByEditedAt: personal.referredByEditedAt || '',
       address: personal.address || '',
       area: personal.area || '',
       landmark: personal.landmark || '',

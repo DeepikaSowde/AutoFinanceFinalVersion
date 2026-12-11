@@ -12,7 +12,6 @@ import {
   Landmark,
   Calendar,
   CreditCard,
-  Edit,
   MoreVertical,
   CheckCircle,
   CheckCircle2,
@@ -87,7 +86,7 @@ const isEligiblePayment = (p) => {
   return Number(p.amount || 0) > 0;
 };
 
-export default function LoanDetailsView({ loanId: propLoanId, customerId: propCustomerId, onBack: propOnBack, onEditLoan }) {
+export default function LoanDetailsView({ loanId: propLoanId, customerId: propCustomerId, onBack: propOnBack }) {
   const params = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -833,26 +832,7 @@ export default function LoanDetailsView({ loanId: propLoanId, customerId: propCu
               </div>
             )}
 
-            {/* Edit Loan Button */}
-            <button
-              type="button"
-              disabled={isMidwayClosed || isForeclosed}
-              onClick={() => {
-                if (isMidwayClosed || isForeclosed) return;
-                if (onEditLoan) onEditLoan(loanRecord);
-                else alert("Edit Loan initiated for " + effectiveLoanId);
-              }}
-              title={isForeclosed ? "Loan already foreclosed" : isMidwayClosed ? "Editing is disabled for midway-closed loans" : "Edit Loan"}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-semibold shadow-2xs transition-all whitespace-nowrap ${isMidwayClosed || isForeclosed
-                ? "border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed opacity-60 pointer-events-none"
-                : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer"
-                }`}
-            >
-              <Edit className={`h-3.5 w-3.5 ${isMidwayClosed || isForeclosed ? "text-slate-400" : "text-slate-500"}`} strokeWidth={2} />
-              <span>Edit Loan</span>
-            </button>
-
-            {/* Midway Closure Button (orange accent beside Edit Loan) */}
+            {/* Midway Closure Button (orange accent) */}
             <button
               type="button"
               disabled={isMidwayClosed || isForeclosed}
