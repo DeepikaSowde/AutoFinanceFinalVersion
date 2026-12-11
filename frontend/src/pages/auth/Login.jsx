@@ -101,7 +101,7 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col justify-between bg-gradient-to-br from-[#dff6ec] via-[#fbfefd] to-[#e8f8f1] relative font-sans overflow-x-hidden p-4 sm:p-6 lg:p-8 selection:bg-emerald-500/20 selection:text-emerald-800">
+    <div lang="en" translate="no" className="login-page min-h-screen w-full flex flex-col justify-between bg-gradient-to-br from-[#dff6ec] via-[#fbfefd] to-[#e8f8f1] relative font-sans overflow-x-hidden selection:bg-emerald-500/20 selection:text-emerald-800">
       
       {/* Scoped CSS Animations for Subtle Moving-Light and Floating Effects */}
       <style>{`
@@ -121,6 +121,21 @@ const Login = () => {
         .animate-ambient-light-2 {
           animation: ambientLightSweep 18s ease-in-out infinite reverse;
         }
+        /* Spacing follows the browser's height as well as its width, so the
+           whole page fits at 100% zoom on short laptop screens (for example
+           Windows display scale 125% / 150%) without changing the design. */
+        .login-page { padding: clamp(8px, 2.2vh, 32px) clamp(16px, 2.5vw, 32px); }
+        .login-header { padding-block: clamp(2px, 0.9vh, 12px); }
+        .login-main { padding-block: clamp(4px, 1.6vh, 24px); }
+        .login-card { padding: clamp(16px, 3.4vh, 32px) clamp(22px, 2.2vw, 32px); }
+        .login-card-brand { margin-bottom: clamp(8px, 2vh, 20px); }
+        .login-card-title { margin-bottom: clamp(10px, 2.5vh, 24px); }
+        .login-card-title h1 { font-size: clamp(21px, 3.3vh, 26px); }
+        .login-form > * + * { margin-top: clamp(9px, 1.8vh, 16px); }
+        .login-input { padding-block: clamp(7px, 1.35vh, 12px) !important; }
+        .login-submit { margin-top: clamp(4px, 1.2vh, 12px) !important; padding-block: clamp(9px, 1.7vh, 14px) !important; }
+        .login-divider { margin-block: clamp(10px, 2.4vh, 24px) !important; }
+        .login-footer { padding-block: clamp(2px, 0.8vh, 8px) !important; }
         @media (prefers-reduced-motion: reduce) {
           .animate-ambient-light-1,
           .animate-ambient-light-2 {
@@ -139,7 +154,7 @@ const Login = () => {
       {/* ====================================================================
           TOP BAR: Brand Header (Left) & Secure & Encrypted Indicator (Right)
          ==================================================================== */}
-      <header className="w-full max-w-7xl mx-auto flex items-center justify-between relative z-20 py-2 sm:py-3 px-2 sm:px-4">
+      <header className="login-header w-full max-w-[1360px] mx-auto flex items-center justify-between relative z-20 px-2 sm:px-4">
         {/* Top-Left Logo & Wordmark (Clean, unobtrusive branding) */}
         <div className="flex items-center gap-3">
           <img
@@ -173,14 +188,14 @@ const Login = () => {
           LEFT: Animated finance illustration (components/auth/LoginHero)
           RIGHT: Exact Reference Image 1 Login Card
          ==================================================================== */}
-      <main className="w-full max-w-7xl mx-auto flex-1 flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-6 lg:gap-8 xl:gap-12 relative z-10 py-2 sm:py-4 lg:py-6">
+      <main className="login-main w-full max-w-[1360px] mx-auto flex-1 flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-6 lg:gap-[clamp(48px,6vw,112px)] relative z-10">
         
         {/* LEFT COLUMN: animated finance illustration, directly on the page background */}
         <section
           aria-label="NidhiPay finance overview"
-          className="w-full lg:w-[53%] xl:w-[56%] flex-1 min-w-0 flex items-center justify-center"
+          className="w-full lg:w-auto flex-1 min-w-0 flex items-center justify-center"
         >
-          <div className="w-full max-w-[560px] lg:max-w-none lg:w-[116%] lg:shrink-0 lg:-ml-[12%]">
+          <div className="w-full max-w-[560px] lg:max-w-none lg:w-[104%] lg:shrink-0 lg:-ml-[2%]">
             <LoginHero />
           </div>
         </section>
@@ -190,13 +205,13 @@ const Login = () => {
            ================================================================== */}
         <section
           aria-label="User Login"
-          className="w-full lg:w-[48%] xl:w-[44%] flex justify-center items-center py-2 lg:py-0"
+          className="w-full lg:w-auto lg:shrink-0 flex justify-center items-center py-2 lg:py-0 lg:pr-[clamp(0px,1.5vw,24px)]"
         >
           {/* Central Card Container */}
-          <div className="w-full max-w-[430px] sm:max-w-[450px] bg-white rounded-3xl shadow-[0_20px_50px_rgba(4,45,34,0.08)] border border-white/90 p-6 sm:p-8 relative shrink-0">
+          <div className="login-card w-full max-w-[430px] sm:max-w-[450px] lg:w-[clamp(400px,31vw,450px)] bg-white rounded-3xl shadow-[0_24px_60px_rgba(4,45,34,0.10)] border border-white/90 relative shrink-0">
             
             {/* Card Header: Centered Logo & Tagline */}
-            <div className="flex flex-col items-center text-center mb-5">
+            <div className="login-card-brand flex flex-col items-center text-center">
               <div className="flex items-center gap-2.5 mb-1.5">
                 <img
                   src="/nidhipay-logo.png"
@@ -214,7 +229,7 @@ const Login = () => {
             </div>
 
             {/* Heading & Subtitle */}
-            <div className="text-center mb-6">
+            <div className="login-card-title text-center">
               <h1 className="text-2xl sm:text-[26px] font-extrabold text-[#043e35] tracking-tight">
                 Welcome Back
               </h1>
@@ -262,7 +277,7 @@ const Login = () => {
             )}
 
             {/* Login Form (preserves all existing inputs and submit logic) */}
-            <form onSubmit={handleLogin} noValidate className="space-y-4">
+            <form onSubmit={handleLogin} noValidate className="login-form">
               
               {/* Username Field */}
               <div className="space-y-1">
@@ -289,7 +304,7 @@ const Login = () => {
                     disabled={isLoading}
                     placeholder="Enter your username"
                     autoComplete="username"
-                    className={`w-full pl-10 pr-4 py-2.5 sm:py-3 text-sm text-slate-800 bg-white border rounded-xl outline-none transition-all placeholder:text-slate-400 ${
+                    className={`login-input w-full pl-10 pr-4 py-2.5 sm:py-3 text-sm text-slate-800 bg-white border rounded-xl outline-none transition-all placeholder:text-slate-400 ${
                       fieldErrors.identifier
                         ? 'border-rose-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15'
                         : 'border-slate-200 focus:border-[#009B67] focus:ring-2 focus:ring-[#009B67]/15'
@@ -328,7 +343,7 @@ const Login = () => {
                     disabled={isLoading}
                     placeholder="Enter your password"
                     autoComplete="current-password"
-                    className={`w-full pl-10 pr-10 py-2.5 sm:py-3 text-sm text-slate-800 bg-white border rounded-xl outline-none transition-all placeholder:text-slate-400 ${
+                    className={`login-input w-full pl-10 pr-10 py-2.5 sm:py-3 text-sm text-slate-800 bg-white border rounded-xl outline-none transition-all placeholder:text-slate-400 ${
                       fieldErrors.password
                         ? 'border-rose-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15'
                         : 'border-slate-200 focus:border-[#009B67] focus:ring-2 focus:ring-[#009B67]/15'
@@ -381,7 +396,7 @@ const Login = () => {
                 id="login-submit-button"
                 type="submit"
                 disabled={isLoading}
-                className="w-full mt-3 py-3 sm:py-3.5 px-4 rounded-xl bg-gradient-to-r from-[#009B67] to-[#00b074] hover:from-[#00875a] hover:to-[#009b67] active:scale-[0.99] text-white text-sm sm:text-base font-bold shadow-md shadow-emerald-700/20 hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
+                className="login-submit w-full mt-3 py-3 sm:py-3.5 px-4 rounded-xl bg-gradient-to-r from-[#009B67] to-[#00b074] hover:from-[#00875a] hover:to-[#009b67] active:scale-[0.99] text-white text-sm sm:text-base font-bold shadow-md shadow-emerald-700/20 hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
               >
                 {isLoading ? (
                   <>
@@ -398,7 +413,7 @@ const Login = () => {
             </form>
 
             {/* Divider: "Your trusted finance partner" */}
-            <div className="relative my-6 text-center">
+            <div className="login-divider relative my-6 text-center">
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-slate-100" />
               </div>
@@ -461,7 +476,7 @@ const Login = () => {
       </main>
 
       {/* Subtle Bottom Footer Spacer */}
-      <footer className="w-full text-center py-2 relative z-10 text-[11px] text-slate-400 font-medium">
+      <footer className="login-footer w-full text-center py-2 relative z-10 text-[11px] text-slate-400 font-medium">
         &copy; {new Date().getFullYear()} NidhiPay Finance Platform. All rights reserved.
       </footer>
 

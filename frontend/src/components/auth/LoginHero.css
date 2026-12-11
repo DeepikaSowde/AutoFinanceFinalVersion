@@ -12,32 +12,37 @@
 .login-hero__item--auto { animation-delay: 0.75s; animation-name: heroFromRight; }
 .login-hero__item--car { animation-delay: 0.9s; animation-name: heroFromRight; animation-duration: 1.2s; }
 
-.login-hero__item--building img { animation: heroGlow 6s ease-in-out 1.5s infinite; }
-.login-hero__item--board img { animation: heroFloat 6s ease-in-out 1.4s infinite; }
-.login-hero__item--coins img { animation: heroShine 5s ease-in-out 1.8s infinite; }
-.login-hero__item--bike img { animation: heroIdle 3.6s ease-in-out 1.8s infinite; }
-.login-hero__item--auto img { animation: heroIdle 3.2s ease-in-out 2.2s infinite; }
-.login-hero__item--car img { animation: heroIdle 4.2s ease-in-out 2.4s infinite; }
+.login-hero__item--building img { animation: heroGlow 6s ease-in-out 1.5s infinite, heroBuilding 9s ease-in-out 1.5s infinite; }
+.login-hero__item--board img { transform-origin: bottom center; animation: heroBoard 5.5s ease-in-out 1.4s infinite; }
+.login-hero__item--coins img { animation: heroShine 3.8s ease-in-out 1.8s infinite, heroFloat 4.6s ease-in-out 2s infinite; }
+.login-hero__item--bike img { animation: heroRide 3.4s ease-in-out 1.8s infinite; }
+.login-hero__item--auto img { transform-origin: bottom center; animation: heroSway 3s ease-in-out 2.2s infinite; }
+.login-hero__item--car img { animation: heroDrive 4.4s ease-in-out 2.4s infinite; }
 
 .login-hero__bar { transform-box: fill-box; transform-origin: bottom; transform: scaleY(0);
-  animation: heroGrow 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards, heroBreathe 4.5s ease-in-out infinite; }
+  animation: heroGrow 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards, heroBreathe 3.6s ease-in-out infinite; }
 .login-hero__line { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; animation: heroDraw 1.3s ease-out 1s forwards; }
 .login-hero__head { opacity: 0; transform-box: fill-box; transform-origin: bottom left;
-  animation: heroPop 0.5s ease-out 2.15s forwards, heroNudge 3.5s ease-in-out 2.8s infinite; }
+  animation: heroPop 0.5s ease-out 2.15s forwards, heroNudge 2.8s ease-in-out 2.8s infinite; }
 
 @keyframes heroRise { from { opacity: 0; transform: translateY(6%); } to { opacity: 1; transform: none; } }
 @keyframes heroDrop { from { opacity: 0; transform: translateY(-8%); } to { opacity: 1; transform: none; } }
 @keyframes heroFromLeft { from { opacity: 0; transform: translateX(-14%); } to { opacity: 1; transform: none; } }
 @keyframes heroFromRight { from { opacity: 0; transform: translateX(14%); } to { opacity: 1; transform: none; } }
-@keyframes heroFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.8%); } }
+@keyframes heroFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
+@keyframes heroBuilding { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6%); } }
+@keyframes heroBoard { 0%, 100% { transform: translateY(0) rotate(0deg); } 30% { transform: translateY(-3.5%) rotate(-1.2deg); } 65% { transform: translateY(-1.5%) rotate(0.8deg); } }
+@keyframes heroRide { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(3%, -2.5%); } }
+@keyframes heroSway { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-2.5%) rotate(-1deg); } }
+@keyframes heroDrive { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-1.8%, -2%); } }
 @keyframes heroIdle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-0.9%); } }
 @keyframes heroGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.07); } }
-@keyframes heroShine { 0%, 70%, 100% { filter: brightness(1); } 82% { filter: brightness(1.22) saturate(1.1); } }
+@keyframes heroShine { 0%, 60%, 100% { filter: brightness(1) drop-shadow(0 0 0 rgba(250, 204, 21, 0)); } 78% { filter: brightness(1.3) saturate(1.15) drop-shadow(0 0 10px rgba(250, 204, 21, 0.55)); } }
 @keyframes heroGrow { to { transform: scaleY(1); } }
-@keyframes heroBreathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+@keyframes heroBreathe { 0%, 100% { scale: 1 1; } 50% { scale: 1 0.82; } }
 @keyframes heroDraw { 0% { stroke-dashoffset: 1; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
 @keyframes heroPop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
-@keyframes heroNudge { 0%, 100% { translate: 0 0; } 50% { translate: 5px -6px; } }
+@keyframes heroNudge { 0%, 100% { translate: 0 0; } 50% { translate: 12px -14px; } }
 
 @media (prefers-reduced-motion: reduce) {
   .login-hero__item, .login-hero__item img, .login-hero__bar, .login-hero__line, .login-hero__head { animation: none !important; }
