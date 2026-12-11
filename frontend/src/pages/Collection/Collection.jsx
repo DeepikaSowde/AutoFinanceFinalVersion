@@ -209,8 +209,8 @@ const Collection = () => {
 
   // Collection History filter and pagination states
   const [historyDateFilter, setHistoryDateFilter] = useRestorableState('Collection.historyDateFilter', "Today"); // "Today", "Yesterday", "This Week", "This Month", "Custom"
-  const [historyCustomStart, setHistoryCustomStart] = useRestorableState('Collection.historyCustomStart', getLocalDateString(new Date()));
-  const [historyCustomEnd, setHistoryCustomEnd] = useRestorableState('Collection.historyCustomEnd', getLocalDateString(new Date()));
+  const [historyCustomStart, setHistoryCustomStart] = useRestorableState('Collection.historyCustomStart', "");
+  const [historyCustomEnd, setHistoryCustomEnd] = useRestorableState('Collection.historyCustomEnd', "");
   const [historyPage, setHistoryPage] = useRestorableState('Collection.historyPage', 1);
   const [selectedHistoryTx, setSelectedHistoryTx] = useState(null);
   const [collectorFilter, setCollectorFilter] = useRestorableState('Collection.collectorFilter', "ALL");
@@ -497,10 +497,14 @@ const Collection = () => {
     return getDateRangeBoundaries(historyDateFilter, historyCustomStart, historyCustomEnd);
   }, [historyDateFilter, historyCustomStart, historyCustomEnd]);
 
-  // Validate custom date range
-  const isCustomRangeInvalid = useMemo(() => {
-    if (historyDateFilter !== "Custom") return false;
-    return historyCustomStart && historyCustomEnd && historyCustomStart > historyCustomEnd;
+  // A custom range is applied only when both dates are picked and in order;
+  // until then no records are shown, only what is still needed.
+  const customRangeError = useMemo(() => {
+    if (historyDateFilter !== "Custom") return "";
+    if (!historyCustomStart && !historyCustomEnd) return "Please select From Date and To Date.";
+    if (!historyCustomStart) return "Please select From Date.";
+    if (!historyCustomEnd) return "Please select To Date.";
+    return historyCustomStart > historyCustomEnd ? "Start Date cannot be later than End Date. Please adjust the date range." : "";
   }, [historyDateFilter, historyCustomStart, historyCustomEnd]);
 
   // Authoritative collection transactions for Collection History and KPI calculations
@@ -516,7 +520,7 @@ const Collection = () => {
 
   // Filtered transactions for the selected date range in Collection History
   const dateRangeFilteredTransactions = useMemo(() => {
-    if (isCustomRangeInvalid) return [];
+    if (customRangeError) return [];
     const { startMs, endMs } = historyDateRange;
 
     return collectionTransactions.filter((p) => {
@@ -531,7 +535,7 @@ const Collection = () => {
       }
       return ts >= startMs && ts <= endMs;
     });
-  }, [collectionTransactions, historyDateRange, isCustomRangeInvalid]);
+  }, [collectionTransactions, historyDateRange, customRangeError]);
 
   // Distinct collectors list for Admin filter dropdown
   const distinctCollectors = useMemo(() => {
@@ -1471,11 +1475,11 @@ const Collection = () => {
             )}
           </div>
 
-          {/* Validation alert if custom start date is later than end date */}
-          {isCustomRangeInvalid && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2 text-xs font-semibold text-red-700">
+          {/* What is missing or wrong in the custom date range */}
+          {customRangeError && (
+            <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2 text-xs font-semibold text-red-700">
               <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
-              <span>Start Date cannot be later than End Date. Please adjust the date range.</span>
+              <span>{customRangeError}</span>
             </div>
           )}
 
@@ -1485,8 +1489,8 @@ const Collection = () => {
               <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8 text-center shadow-2xs">
                 <div className="flex flex-col items-center justify-center text-slate-400">
                   <FileText className="h-8 w-8 text-slate-300 mb-2" />
-                  <p className="text-sm font-semibold text-slate-700">No collection records found for this period.</p>
-                  <p className="text-xs text-slate-400 mt-1">Try selecting a different date range or adjusting your search.</p>
+                  <p className="text-sm font-semibold text-slate-700">{customRangeError || "No collection records found for this period."}</p>
+                  {!customRangeError && <p className="text-xs text-slate-400 mt-1">Try selecting a different date range or adjusting your search.</p>}
                 </div>
               </div>
             ) : (
@@ -1623,8 +1627,8 @@ const Collection = () => {
                       <td colSpan={10} className="py-12 text-center">
                         <div className="flex flex-col items-center justify-center text-slate-400">
                           <FileText className="h-9 w-9 text-slate-300 mb-2" />
-                          <p className="text-[15px] font-semibold text-slate-700">No collection records found for this period.</p>
-                          <p className="text-[13px] text-slate-400 mt-1">Try selecting a different date range or adjusting your search filter.</p>
+                          <p className="text-[15px] font-semibold text-slate-700">{customRangeError || "No collection records found for this period."}</p>
+                          {!customRangeError && <p className="text-[13px] text-slate-400 mt-1">Try selecting a different date range or adjusting your search filter.</p>}
                         </div>
                       </td>
                     </tr>
