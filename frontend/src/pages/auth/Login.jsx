@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { loginUser, getCurrentUser } from '../../utils/userManagementStorage';
 import { clearLockedOutMessage, getLockedOutMessage } from '../../services/api';
+import LoginHero from '../../components/auth/LoginHero';
 
 const REMEMBERED_USERNAME_KEY = 'motoLend_remembered_username';
 
@@ -100,18 +101,10 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col justify-between bg-gradient-to-br from-[#d4f6e8] via-[#e2f8ee] to-[#f4faf7] relative font-sans overflow-x-hidden p-4 sm:p-6 lg:p-8 selection:bg-emerald-500/20 selection:text-emerald-800">
+    <div className="min-h-screen w-full flex flex-col justify-between bg-gradient-to-br from-[#dff6ec] via-[#fbfefd] to-[#e8f8f1] relative font-sans overflow-x-hidden p-4 sm:p-6 lg:p-8 selection:bg-emerald-500/20 selection:text-emerald-800">
       
       {/* Scoped CSS Animations for Subtle Moving-Light and Floating Effects */}
       <style>{`
-        @keyframes gentleFloat {
-          0%, 100% {
-            transform: translateY(0px);
-          }
-          50% {
-            transform: translateY(-8px);
-          }
-        }
         @keyframes ambientLightSweep {
           0%, 100% {
             opacity: 0.35;
@@ -122,9 +115,6 @@ const Login = () => {
             transform: translate(20px, -15px) scale(1.06);
           }
         }
-        .animate-gentle-float {
-          animation: gentleFloat 7s ease-in-out infinite;
-        }
         .animate-ambient-light-1 {
           animation: ambientLightSweep 14s ease-in-out infinite;
         }
@@ -132,7 +122,6 @@ const Login = () => {
           animation: ambientLightSweep 18s ease-in-out infinite reverse;
         }
         @media (prefers-reduced-motion: reduce) {
-          .animate-gentle-float,
           .animate-ambient-light-1,
           .animate-ambient-light-2 {
             animation: none !important;
@@ -140,82 +129,11 @@ const Login = () => {
         }
       `}</style>
 
-      {/* Decorative Mint & Teal Flowing Background Waves (Matching Reference Screenshot) */}
+      {/* Pale mint and white background with soft light glows */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden select-none z-0">
         {/* Soft Ambient Light Glows */}
         <div className="absolute -top-[15%] -left-[10%] w-[50vw] h-[50vw] rounded-full bg-gradient-to-br from-emerald-200/40 via-teal-100/30 to-transparent blur-3xl animate-ambient-light-1" />
         <div className="absolute -bottom-[20%] -right-[10%] w-[50vw] h-[50vw] rounded-full bg-gradient-to-tl from-teal-100/40 to-transparent blur-3xl animate-ambient-light-2" />
-
-        {/* Top-Left Subtle Curved Ribbon */}
-        <svg
-          className="absolute -top-12 -left-12 w-[50vw] max-w-[650px] h-[300px] opacity-35"
-          viewBox="0 0 650 300"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M0,0 L600,0 C480,140 280,220 0,180 Z"
-            fill="url(#topWaveGradient1)"
-          />
-          <path
-            d="M0,0 L420,0 C340,100 180,160 0,130 Z"
-            fill="url(#topWaveGradient2)"
-            opacity="0.6"
-          />
-          <defs>
-            <linearGradient id="topWaveGradient1" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#34d399" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="#a7f3d0" stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id="topWaveGradient2" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#10b981" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#6ee7b7" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-        </svg>
-
-        {/* Bottom Flowing Organic Waves Sweeping Left-to-Right */}
-        <svg
-          className="absolute bottom-0 left-0 w-full h-[260px] sm:h-[320px] lg:h-[400px] opacity-75"
-          viewBox="0 0 1440 400"
-          fill="none"
-          preserveAspectRatio="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M0,400 L0,220 C220,290 380,170 680,260 C980,350 1200,240 1440,300 L1440,400 Z"
-            fill="url(#bottomWaveGradient1)"
-            opacity="0.35"
-          />
-          <path
-            d="M0,400 L0,270 C180,330 340,230 600,310 C860,390 1140,290 1440,350 L1440,400 Z"
-            fill="url(#bottomWaveGradient2)"
-            opacity="0.5"
-          />
-          <path
-            d="M0,400 L0,320 C140,370 280,290 480,350 C740,420 1020,330 1440,380 L1440,400 Z"
-            fill="url(#bottomWaveGradient3)"
-            opacity="0.65"
-          />
-          <defs>
-            <linearGradient id="bottomWaveGradient1" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#059669" />
-              <stop offset="45%" stopColor="#34d399" />
-              <stop offset="100%" stopColor="#d1fae5" stopOpacity="0.05" />
-            </linearGradient>
-            <linearGradient id="bottomWaveGradient2" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#047857" />
-              <stop offset="35%" stopColor="#10b981" />
-              <stop offset="85%" stopColor="#a7f3d0" stopOpacity="0.1" />
-            </linearGradient>
-            <linearGradient id="bottomWaveGradient3" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#065f46" />
-              <stop offset="25%" stopColor="#059669" />
-              <stop offset="65%" stopColor="#6ee7b7" />
-              <stop offset="100%" stopColor="#ecfdf5" stopOpacity="0.05" />
-            </linearGradient>
-          </defs>
-        </svg>
       </div>
 
       {/* ====================================================================
@@ -225,16 +143,16 @@ const Login = () => {
         {/* Top-Left Logo & Wordmark (Clean, unobtrusive branding) */}
         <div className="flex items-center gap-3">
           <img
-            src="/Motolend_logo.png"
-            alt="MotoLend Logo"
+            src="/nithipay-logo.png"
+            alt="Nithi Pay logo"
             className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl object-contain shadow-xs bg-white/60 p-0.5 border border-emerald-100"
           />
           <div>
             <div className="text-xl sm:text-2xl font-black tracking-tight flex items-center leading-none">
-              <span className="text-[#043e35]">Moto</span>
-              <span className="text-[#009B67]">Lend</span>
+              <span className="text-[#043e35]">Nithi&nbsp;</span>
+              <span className="text-[#009B67]">Pay</span>
             </div>
-            <div className="text-[8px] sm:text-[9px] tracking-[0.24em] font-bold text-emerald-800/80 uppercase mt-0.5">
+            <div className="text-[8px] sm:text-[9px] tracking-[0.12em] sm:tracking-[0.24em] whitespace-nowrap font-bold text-emerald-800/80 uppercase mt-0.5">
               POWERING SMARTER FINANCE
             </div>
           </div>
@@ -243,7 +161,7 @@ const Login = () => {
         {/* Top-Right: Secure & Encrypted Badge */}
         <aside
           aria-label="Security status"
-          className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-emerald-800 bg-white/80 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-emerald-200/60 shadow-2xs"
+          className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-emerald-800 bg-white/80 backdrop-blur-md whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-full border border-emerald-200/60 shadow-2xs"
         >
           <Lock className="w-3.5 h-3.5 text-[#009B67] fill-[#009B67]" />
           <span>Secure &amp; Encrypted</span>
@@ -252,35 +170,18 @@ const Login = () => {
 
       {/* ====================================================================
           MAIN TWO-COLUMN STAGE:
-          LEFT: Large Seamless Finance Illustration (No text, naturally blended)
+          LEFT: Animated finance illustration (components/auth/LoginHero)
           RIGHT: Exact Reference Image 1 Login Card
          ==================================================================== */}
       <main className="w-full max-w-7xl mx-auto flex-1 flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-6 lg:gap-8 xl:gap-12 relative z-10 py-2 sm:py-4 lg:py-6">
         
-        {/* ==================================================================
-            LEFT COLUMN: Large Seamless Finance Illustration
-            - Zero promotional text, zero headings, zero description
-            - No visible rectangular container or card boundaries
-            - Progressive multi-stop edge feathering eliminates hard edges
-            - Blends naturally into the continuous mint-green page background
-           ================================================================== */}
+        {/* LEFT COLUMN: animated finance illustration, directly on the page background */}
         <section
-          aria-label="MotoLend Finance Overview"
-          className="w-full lg:w-[53%] xl:w-[56%] flex-1 flex items-center justify-center relative min-h-[260px] sm:min-h-[360px] lg:min-h-[540px] xl:min-h-[600px] px-2 sm:px-4"
+          aria-label="Nithi Pay finance overview"
+          className="w-full lg:w-[53%] xl:w-[56%] flex-1 min-w-0 flex items-center justify-center"
         >
-          {/* Seamlessly integrated illustration without any rectangular container or borders */}
-          <div className="relative z-10 w-full max-w-[440px] sm:max-w-[540px] lg:max-w-[660px] xl:max-w-[740px] 2xl:max-w-[800px] flex items-center justify-center animate-gentle-float">
-            <img
-              src="/MotoLend illustration.png"
-              alt="MotoLend Finance and Loan Management"
-              className="w-full h-auto max-h-[76vh] object-contain select-none pointer-events-none drop-shadow-none"
-              style={{
-                maskImage:
-                  'radial-gradient(ellipse 90% 88% at 48% 50%, #000 62%, rgba(0,0,0,0.88) 75%, rgba(0,0,0,0.45) 86%, rgba(0,0,0,0.06) 96%, transparent 100%)',
-                WebkitMaskImage:
-                  'radial-gradient(ellipse 90% 88% at 48% 50%, #000 62%, rgba(0,0,0,0.88) 75%, rgba(0,0,0,0.45) 86%, rgba(0,0,0,0.06) 96%, transparent 100%)',
-              }}
-            />
+          <div className="w-full max-w-[560px] lg:max-w-none lg:w-[116%] lg:shrink-0 lg:-ml-[12%]">
+            <LoginHero />
           </div>
         </section>
 
@@ -298,13 +199,13 @@ const Login = () => {
             <div className="flex flex-col items-center text-center mb-5">
               <div className="flex items-center gap-2.5 mb-1.5">
                 <img
-                  src="/Motolend_logo.png"
-                  alt="MotoLend Logo"
+                  src="/nithipay-logo.png"
+                  alt="Nithi Pay logo"
                   className="h-9 w-9 rounded-lg object-contain shadow-2xs"
                 />
                 <div className="text-2xl font-black tracking-tight flex items-center leading-none">
-                  <span className="text-[#043e35]">Moto</span>
-                  <span className="text-[#009B67]">Lend</span>
+                  <span className="text-[#043e35]">Nithi&nbsp;</span>
+                  <span className="text-[#009B67]">Pay</span>
                 </div>
               </div>
               <div className="text-[8px] tracking-[0.22em] font-bold text-emerald-800/80 uppercase">
@@ -561,7 +462,7 @@ const Login = () => {
 
       {/* Subtle Bottom Footer Spacer */}
       <footer className="w-full text-center py-2 relative z-10 text-[11px] text-slate-400 font-medium">
-        &copy; {new Date().getFullYear()} MotoLend Auto Finance System. All rights reserved.
+        &copy; {new Date().getFullYear()} Nithi Pay Finance Platform. All rights reserved.
       </footer>
 
     </div>

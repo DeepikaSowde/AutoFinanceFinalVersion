@@ -1,0 +1,47 @@
+/* Each layer arrives once (on the wrapper), then idles gently (on the picture). */
+.login-hero { position: relative; width: 100%; user-select: none; pointer-events: none; }
+.login-hero__back { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.login-hero__item { position: absolute; opacity: 0; animation: heroRise 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.login-hero__item img { display: block; width: 100%; height: 100%; }
+.login-hero__shadow { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(6, 78, 59, 0.2), rgba(6, 78, 59, 0)); }
+
+.login-hero__item--building { animation-delay: 0.05s; }
+.login-hero__item--board { animation-delay: 0.3s; animation-name: heroDrop; }
+.login-hero__item--coins { animation-delay: 0.5s; animation-name: heroDrop; }
+.login-hero__item--bike { animation-delay: 0.65s; animation-name: heroFromLeft; }
+.login-hero__item--auto { animation-delay: 0.75s; animation-name: heroFromRight; }
+.login-hero__item--car { animation-delay: 0.9s; animation-name: heroFromRight; animation-duration: 1.2s; }
+
+.login-hero__item--building img { animation: heroGlow 6s ease-in-out 1.5s infinite; }
+.login-hero__item--board img { animation: heroFloat 6s ease-in-out 1.4s infinite; }
+.login-hero__item--coins img { animation: heroShine 5s ease-in-out 1.8s infinite; }
+.login-hero__item--bike img { animation: heroIdle 3.6s ease-in-out 1.8s infinite; }
+.login-hero__item--auto img { animation: heroIdle 3.2s ease-in-out 2.2s infinite; }
+.login-hero__item--car img { animation: heroIdle 4.2s ease-in-out 2.4s infinite; }
+
+.login-hero__bar { transform-box: fill-box; transform-origin: bottom; transform: scaleY(0);
+  animation: heroGrow 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards, heroBreathe 4.5s ease-in-out infinite; }
+.login-hero__line { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; animation: heroDraw 1.3s ease-out 1s forwards; }
+.login-hero__head { opacity: 0; transform-box: fill-box; transform-origin: bottom left;
+  animation: heroPop 0.5s ease-out 2.15s forwards, heroNudge 3.5s ease-in-out 2.8s infinite; }
+
+@keyframes heroRise { from { opacity: 0; transform: translateY(6%); } to { opacity: 1; transform: none; } }
+@keyframes heroDrop { from { opacity: 0; transform: translateY(-8%); } to { opacity: 1; transform: none; } }
+@keyframes heroFromLeft { from { opacity: 0; transform: translateX(-14%); } to { opacity: 1; transform: none; } }
+@keyframes heroFromRight { from { opacity: 0; transform: translateX(14%); } to { opacity: 1; transform: none; } }
+@keyframes heroFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.8%); } }
+@keyframes heroIdle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-0.9%); } }
+@keyframes heroGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.07); } }
+@keyframes heroShine { 0%, 70%, 100% { filter: brightness(1); } 82% { filter: brightness(1.22) saturate(1.1); } }
+@keyframes heroGrow { to { transform: scaleY(1); } }
+@keyframes heroBreathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+@keyframes heroDraw { 0% { stroke-dashoffset: 1; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes heroPop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes heroNudge { 0%, 100% { translate: 0 0; } 50% { translate: 5px -6px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .login-hero__item, .login-hero__item img, .login-hero__bar, .login-hero__line, .login-hero__head { animation: none !important; }
+  .login-hero__item, .login-hero__line, .login-hero__head { opacity: 1; }
+  .login-hero__bar { transform: none; }
+  .login-hero__line { stroke-dashoffset: 0; }
+}
