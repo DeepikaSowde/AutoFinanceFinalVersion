@@ -32,9 +32,9 @@ export default function Layout() {
       <aside className="bg-slate-900 text-slate-100 lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-60 lg:flex-col">
         <div className="flex items-center justify-between gap-3 px-4 py-4 lg:px-5 lg:py-6">
           <div className="flex items-center gap-2.5">
-            <img src="/nithipay-logo.png" alt="NithiPay logo" className="h-8 w-8 object-contain" />
+            <img src="/nidhipay-logo.png" alt="NidhiPay logo" className="h-8 w-8 object-contain" />
             <div className="leading-tight">
-              <p className="text-sm font-semibold text-white">NithiPay</p>
+              <p className="text-sm font-semibold text-white">NidhiPay</p>
               <p className="text-xs text-slate-400">Super admin</p>
             </div>
           </div>

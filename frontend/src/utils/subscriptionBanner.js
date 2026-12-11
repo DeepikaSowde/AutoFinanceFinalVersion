@@ -17,22 +17,22 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 export const bannerFor = (subscription, contact) => {
   const { daysLeft, validUntil, graceEndsOn, inGrace } = subscription || {}
   if (daysLeft === null || daysLeft === undefined || daysLeft > SHOW_FROM_DAYS) return null
-  const renew = contact ? `Contact ${contact} to renew.` : 'Contact NithiPay support to renew.'
+  const renew = contact ? `Contact ${contact} to renew.` : 'Contact NidhiPay support to renew.'
 
   if (daysLeft < 0) {
     if (!inGrace) return null
     return {
       tone: 'expired',
-      message: `Your NithiPay subscription expired on ${formatDay(validUntil)}. Access will stop after ${formatDay(graceEndsOn)}. ${renew}`,
+      message: `Your NidhiPay subscription expired on ${formatDay(validUntil)}. Access will stop after ${formatDay(graceEndsOn)}. ${renew}`,
     }
   }
   if (daysLeft <= URGENT_DAYS) {
     const when = daysLeft === 0 ? 'today' : `in ${plural(daysLeft, 'day')} (${formatDay(validUntil)})`
-    return { tone: 'urgent', message: `Your NithiPay subscription ends ${when}. Renew now to avoid losing access. ${renew}` }
+    return { tone: 'urgent', message: `Your NidhiPay subscription ends ${when}. Renew now to avoid losing access. ${renew}` }
   }
   return {
     tone: 'notice',
     dismissible: true,
-    message: `Your NithiPay subscription ends on ${formatDay(validUntil)} (${plural(daysLeft, 'day')} left). ${renew}`,
+    message: `Your NidhiPay subscription ends on ${formatDay(validUntil)} (${plural(daysLeft, 'day')} left). ${renew}`,
   }
 }

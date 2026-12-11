@@ -41,7 +41,7 @@ const formatDay = (dateText) => {
 // Optional "how to renew" contact (phone / email) added to the lender's messages.
 const renewContact = () => {
   const contact = String(process.env.SUPPORT_CONTACT || "").trim();
-  return contact ? ` Contact ${contact} to renew.` : " Contact NithiPay support to renew.";
+  return contact ? ` Contact ${contact} to renew.` : " Contact NidhiPay support to renew.";
 };
 
 /*
@@ -75,14 +75,14 @@ export const blockReason = (tenant) => {
   if (tenant.status === "suspended") {
     return {
       code: "TENANT_SUSPENDED",
-      message: "Your NithiPay account is suspended. Contact NithiPay support to restore access.",
+      message: "Your NidhiPay account is suspended. Contact NidhiPay support to restore access.",
     };
   }
 
   if (tenant.status === "expired") {
     return {
       code: "SUBSCRIPTION_EXPIRED",
-      message: `Your NithiPay subscription has expired.${renewContact()}`,
+      message: `Your NidhiPay subscription has expired.${renewContact()}`,
     };
   }
 
@@ -90,7 +90,7 @@ export const blockReason = (tenant) => {
   if (graceEndsOn && graceEndsOn < todayInIndia()) {
     return {
       code: "SUBSCRIPTION_EXPIRED",
-      message: `Your NithiPay subscription expired on ${formatDay(tenant.validUntil)}.${renewContact()}`,
+      message: `Your NidhiPay subscription expired on ${formatDay(tenant.validUntil)}.${renewContact()}`,
     };
   }
 
