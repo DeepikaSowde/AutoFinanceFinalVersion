@@ -105,7 +105,7 @@ const ExpenseView = ({ onAddExpense, data }) => {
 
   const matchingCustomersForCommission = shouldIncludeUnlinkedCommissions
     ? customersList.filter(c => {
-        const date = c.customer?.applicationDate || c.date || c.createdAt;
+        const date = c.loan?.loanDate || c.customer?.applicationDate || c.date || c.createdAt;
         if (!isDateInRange(date, dateFilter, customStart, customEnd)) return false;
         if (search.trim()) {
           const q = search.toLowerCase();
@@ -130,7 +130,7 @@ const ExpenseView = ({ onAddExpense, data }) => {
 
   const filteredLoans = shouldIncludeLoans
     ? customersList.filter(c => {
-        const date = c.customer?.applicationDate || c.date || c.createdAt;
+        const date = c.loan?.loanDate || c.customer?.applicationDate || c.date || c.createdAt;
         if (!isDateInRange(date, dateFilter, customStart, customEnd)) return false;
         if (search.trim()) {
           const q = search.toLowerCase();

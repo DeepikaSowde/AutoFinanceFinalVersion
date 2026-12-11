@@ -51,7 +51,7 @@ export const useDashboardData = (filterParam = { filterType: 'all' }) => {
 
         // 1. Filtered or full customers list
         const disbursedCustomers = customers.filter(cust => {
-          const loanDate = cust.customer?.applicationDate || cust.loan?.applicationDate || cust.createdAt || cust.date;
+          const loanDate = cust.loan?.loanDate || cust.customer?.applicationDate || cust.loan?.applicationDate || cust.createdAt || cust.date;
           return matchesDate(loanDate);
         });
 
@@ -221,7 +221,7 @@ export const useDashboardData = (filterParam = { filterType: 'all' }) => {
           const day = getLocalDateString(dateStr);
           return Boolean(day) && day <= periodEnd;
         };
-        const loanDateOf = (cust) => cust.customer?.applicationDate || cust.loan?.applicationDate || cust.createdAt || cust.date;
+        const loanDateOf = (cust) => cust.loan?.loanDate || cust.customer?.applicationDate || cust.loan?.applicationDate || cust.createdAt || cust.date;
         const sumUpToEnd = (list, dateOf, amountOf = (item) => item.amount, keep = () => true) =>
           list.reduce((sum, item) => (keep(item) && upToEnd(dateOf(item)) ? sum + Number(amountOf(item) || 0) : sum), 0);
         const isLinkedWithdrawal = (exp) =>

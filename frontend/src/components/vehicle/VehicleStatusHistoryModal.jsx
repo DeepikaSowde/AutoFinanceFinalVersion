@@ -51,6 +51,7 @@ export const getChronologicalVehicleHistory = (vehicleRecord) => {
     const initialDate =
       vehicle.regDate ||
       loan.disbursementDate ||
+      vehicleRecord.loan?.loanDate ||
       customer.applicationDate ||
       vehicleRecord.applicationDate ||
       vehicleRecord.createdAt ||

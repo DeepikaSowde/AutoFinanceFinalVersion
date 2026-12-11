@@ -198,7 +198,7 @@ const ReferralCommission = () => {
           paidDate: null,
           paymentMode: null,
           notes: "Commission recorded from loan referral",
-          createdAt: c.customer?.applicationDate || c.createdAt,
+          createdAt: c.loan?.loanDate || c.customer?.applicationDate || c.createdAt,
         });
       });
 

@@ -291,7 +291,12 @@ const SELLABLE = [VEHICLE_STATUS.PENDING_SALE, VEHICLE_STATUS.SEIZED];
 // the loan. A blank date means today.
 const assertSaleDate = async (vehicleRow, value) => {
   const today = businessToday();
-  const customer = await query("SELECT personal->>'date' AS loan_date FROM customers WHERE pk = $1", [vehicleRow.customer_pk]);
+  const customer = await query(
+    `SELECT COALESCE(CASE WHEN l.is_primary THEN c.personal->>'date' ELSE l.loan_date END, c.personal->>'date') AS loan_date
+     FROM customers c LEFT JOIN loans l ON l.customer_pk = c.pk AND l.vehicle_pk = $2
+     WHERE c.pk = $1 ORDER BY l.pk DESC NULLS LAST LIMIT 1`,
+    [vehicleRow.customer_pk, vehicleRow.pk]
+  );
   const error = saleDateError(value || today, {
     today,
     seizureDate: vehicleRow.seizure?.seizureDate,

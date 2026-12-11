@@ -102,7 +102,7 @@ const OperationalDashboard = ({
     ])).values());
 
     const filteredRecords = isFilterActive
-      ? uniqueRecords.filter(r => matchesDate(r.customer?.applicationDate || r.loan?.applicationDate || r.createdAt || r.date))
+      ? uniqueRecords.filter(r => matchesDate(r.loan?.loanDate || r.customer?.applicationDate || r.loan?.applicationDate || r.createdAt || r.date))
       : uniqueRecords;
 
     const classifiedRecords = filteredRecords.map((record) => {

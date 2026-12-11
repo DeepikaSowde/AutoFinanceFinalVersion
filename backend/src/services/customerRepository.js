@@ -13,7 +13,7 @@ import { syncDocumentChargeIncome, deleteDocumentChargeIncomes } from "./incomeR
 import { describeInstallment, summariseOutstanding } from "./repaymentEngine.js";
 import { assertChassisAcceptable, normalizeChassis } from "./chassis.js";
 import { assertValidMobile } from "./mobile.js";
-import { assertValidApplicationDate } from "./applicationDate.js";
+import { assertValidApplicationDate, indiaToday } from "./applicationDate.js";
 import { assertValidFirstDueDate } from "./firstDueDate.js";
 import { assertRegistrationDetails } from "./registrationInfo.js";
 import { checkChangedCustomerDetails, checkNewCustomerDetails, cleanName, customerNameError } from "./customerDetails.js";
@@ -264,6 +264,14 @@ const buildVehicle = async (vehicleRow) => {
   return { pk: vehicleRow.pk, vehicle: { ...mapVehicle(vehicleRow), events: eventRows.map(mapVehicleEvent) }, rc: mapRc(rcRow) };
 };
 
+// The first loan's date is the customer's Application Date (it can be corrected
+// there); a later loan keeps its own. Loans saved before loan_date existed fall
+// back to the day they were created.
+const loanDateOf = (row, personal) =>
+  (row.is_primary && personal?.date) ||
+  row.loan_date ||
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(row.created_at));
+
 /*
  * record.vehicle / record.rc are the first loan's vehicle (the customer's
  * first vehicle), as before. Every loan also carries the vehicle and RC it
@@ -286,7 +294,7 @@ export const buildCustomerRecord = async (customerRow) => {
   const first = byPk.get(loanResult.rows[0]?.vehicle_pk) || vehicles[0];
   const loans = builtLoans.map((loan, index) => {
     const own = byPk.get(loanResult.rows[index].vehicle_pk) || first;
-    return { ...loan, vehicleId: own?.vehicle.id || "", vehicle: own?.vehicle || {}, rc: own?.rc || mapRc() };
+    return { ...loan, loanDate: loanDateOf(loanResult.rows[index], customerRow.personal), vehicleId: own?.vehicle.id || "", vehicle: own?.vehicle || {}, rc: own?.rc || mapRc() };
   });
 
   return {
@@ -485,9 +493,9 @@ export const insertLoan = async (client, customerPk, vehiclePk, loan = {}, optio
       (id, loan_number, customer_pk, vehicle_pk, previous_loan_pk, is_primary,
        vehicle_amount, down_payment, loan_amount, interest_rate, interest_type,
        repayment_method, repayment_frequency, tenure, tenure_unit, first_due_date,
-       calculation, charges, collection, funding, remarks, status, tenant_id)
+       calculation, charges, collection, funding, remarks, status, tenant_id, loan_date)
      VALUES ('', '', $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-             $15, $16, $17, $18, $19, $20, $21)
+             $15, $16, $17, $18, $19, $20, $21, $22)
      RETURNING pk`,
     [
       customerPk,
@@ -522,6 +530,8 @@ export const insertLoan = async (client, customerPk, vehiclePk, loan = {}, optio
       loan.remarks || "",
       loan.status || "Active",
       currentTenantId(),
+      // Kept exactly as chosen; a blank one means today.
+      String(loan.loanDate ?? "").trim() || indiaToday(),
     ]
   );
 
@@ -622,7 +632,10 @@ export const createCustomer = async (payload = {}) => {
     const vehiclePk = await insertVehicle(client, customerPk, payload.vehicle);
     await insertRc(client, vehiclePk, { ...payload.rc, chassisNumber });
     await insertGuarantor(client, customerPk, payload.guarantor || { hasGuarantor: false });
-    const loanPk = await insertLoan(client, customerPk, vehiclePk, payload.loan || {});
+    const loanPk = await insertLoan(client, customerPk, vehiclePk, {
+      ...(payload.loan || {}),
+      loanDate: payload.customer?.personal?.date || payload.loan?.loanDate,
+    });
     await fundIfRequested(client, loanPk, payload.loan);
 
     return id;
@@ -652,6 +665,11 @@ export const updateCustomer = async (customerId, payload = {}) => {
   const newDate = payload.customer?.personal?.date;
   if (newDate !== undefined && String(newDate).trim() !== String(existing.customer.personal?.date ?? "").trim()) {
     assertValidApplicationDate(newDate);
+    // It is also the first loan's Loan Date, which can't pass its First Due Date.
+    const first = await query("SELECT first_due_date FROM loans WHERE customer_pk = $1 AND is_primary LIMIT 1", [customerRow.pk]);
+    if (newDate && first.rows[0]?.first_due_date) {
+      assertValidFirstDueDate(first.rows[0].first_due_date, String(newDate).trim());
+    }
   }
   // Name / address / pincode / area / landmark: changed ones are checked and trimmed.
   if (payload.customer?.personal) {

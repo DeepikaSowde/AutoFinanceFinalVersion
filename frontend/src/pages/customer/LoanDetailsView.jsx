@@ -198,7 +198,7 @@ export default function LoanDetailsView({ loanId: propLoanId, customerId: propCu
     ? `${customer.mobile.slice(0, 5)}XXXXX`
     : "Not provided";
   const loanStartDate =
-    loan.firstDueDate || customer.applicationDate || loanRecord?.date || "";
+    loan.loanDate || customer.applicationDate || loanRecord?.date || "";
 
   // Principal calculation
   const vehicleAmount =
@@ -1108,7 +1108,7 @@ export default function LoanDetailsView({ loanId: propLoanId, customerId: propCu
                       <div className="flex items-center justify-between gap-3 py-1.5 border-b border-slate-100">
                         <span className="text-slate-500 font-medium shrink-0">First Due Date</span>
                         <span className="font-semibold text-slate-900 text-right break-words">
-                          {formatDate(loan.firstDueDate || loanStartDate)}
+                          {formatDate(loan.firstDueDate)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3 py-1.5 border-b border-slate-100">

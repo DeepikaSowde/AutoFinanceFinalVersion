@@ -327,7 +327,7 @@ const Ledger = () => {
     if (cust.loanAmount) {
       rawTransactions.push({
         id: cust.loanId,
-        date: cust.customer?.applicationDate || new Date().toISOString().slice(0, 10),
+        date: cust.loan?.loanDate || cust.customer?.applicationDate || new Date().toISOString().slice(0, 10),
         amount: cust.loanAmount,
         type: "Loan Disbursed",
         source: 'customer',

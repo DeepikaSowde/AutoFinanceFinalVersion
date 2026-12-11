@@ -13,14 +13,11 @@ const isDate = (s) => {
   return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
 };
 
-const shown = (s) =>
-  new Date(`${s}T00:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
-
 export const firstDueDateError = (value, loanDate) => {
   const s = String(value ?? "").trim();
   if (!s) return "Please select the First Due Date.";
   if (!isDate(s)) return "Please enter a valid First Due Date.";
-  if (s < loanDate) return `First Due Date can't be earlier than the Loan Date (${shown(loanDate)}).`;
+  if (s < loanDate) return "First Due Date cannot be earlier than Loan Date.";
   return "";
 };
 

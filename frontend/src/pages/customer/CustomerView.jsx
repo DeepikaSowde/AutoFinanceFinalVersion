@@ -977,7 +977,7 @@ export default function CustomerView({ customerId, initialLoanId, onBack, backLa
                         </div>
                         <div className="flex justify-between border-b border-slate-100 pb-2">
                           <span className="text-sm text-slate-500">Application Date</span>
-                          <span className="text-sm font-semibold text-slate-900">{formatDate(selectedLoanData.customer?.applicationDate)}</span>
+                          <span className="text-sm font-semibold text-slate-900">{formatDate(selectedLoanData.loan?.loanDate || selectedLoanData.customer?.applicationDate)}</span>
                         </div>
                         <div className="flex justify-between border-b border-slate-100 pb-2">
                           <span className="text-sm text-slate-500">Loan Amount</span>
@@ -1566,7 +1566,7 @@ export default function CustomerView({ customerId, initialLoanId, onBack, backLa
                 id: 'loan_created',
                 title: 'Loan Application Created',
                 description: `Loan profile (${activeSelectedLoanId || 'new'}) was created for ${selectedLoanData.customer?.name || primaryCustomer.name || 'the customer'}.`,
-                date: selectedLoanData.customer?.applicationDate || selectedLoanData.date,
+                date: selectedLoanData.loan?.loanDate || selectedLoanData.customer?.applicationDate || selectedLoanData.date,
                 icon: FileTextIcon,
                 colorClass: 'text-[#087F5B]',
                 bgClass: 'bg-emerald-50',

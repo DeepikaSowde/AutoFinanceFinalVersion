@@ -54,7 +54,7 @@ export const extractDataYears = (sources = dashboardSources) => {
     const { customers = [], payments = [], incomeData: income = [], expenseData: expense = [], investors = [], chitTransactions: chit = [], vehicleSales = [] } = sources || {};
     if (Array.isArray(customers)) {
       customers.forEach((c) => {
-        checkDateVal(c?.customer?.applicationDate || c?.loan?.applicationDate || c?.createdAt || c?.date);
+        checkDateVal(c?.loan?.loanDate || c?.customer?.applicationDate || c?.loan?.applicationDate || c?.createdAt || c?.date);
         if (Array.isArray(c?.repaymentSchedule)) {
           c.repaymentSchedule.forEach((inst) => checkDateVal(inst?.dueDate));
         }

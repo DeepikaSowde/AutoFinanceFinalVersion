@@ -570,3 +570,6 @@ CREATE TABLE IF NOT EXISTS guarantor_referrals (
 ALTER TABLE vehicle_events DROP CONSTRAINT IF EXISTS vehicle_events_event_type_check;
 ALTER TABLE vehicle_events ADD CONSTRAINT vehicle_events_event_type_check
   CHECK (event_type IN ('SEIZURE', 'SEIZURE_UPDATED', 'RELEASE', 'PENDING_SALE', 'SALE', 'SALE_CANCELLED', 'SETTLEMENT'));
+
+-- Each loan's own Loan Date (a customer's later loans differ from the first).
+ALTER TABLE loans ADD COLUMN IF NOT EXISTS loan_date TEXT;

@@ -534,6 +534,7 @@ const toEntry = (record, loan, commissions = []) => {
       paymentFrequency: loan.repayment?.frequency || '',
       tenure: loan.repayment?.tenure ?? '',
       tenureUnit: loan.repayment?.tenureUnit || 'Months',
+      loanDate: loan.loanDate || personal.date || '',
       firstDueDate: loan.firstDueDate || '',
       documentCharge: charges.documentCharge || '',
       customizeRules: Boolean(charges.customizeRules),

@@ -2505,7 +2505,7 @@ export const MOTOLEND_TAMIL = {
     "Please choose Yes or No for Financier Endorsement.": "நிதி நிறுவனப் பதிவுக் குறிப்பு உள்ளதா என ஆம் அல்லது இல்லை என்பதைத் தேர்ந்தெடுக்கவும்.",
     "Please select the First Due Date.": "முதல் தவணைத் தேதியைத் தேர்ந்தெடுக்கவும்.",
     "Please enter a valid First Due Date.": "சரியான முதல் தவணைத் தேதியை உள்ளிடவும்.",
-    "First Due Date can't be earlier than the Loan Date (${date}).": "முதல் தவணைத் தேதி கடன் தேதிக்கு (${date}) முன்னதாக இருக்கக்கூடாது.",
+    "First Due Date cannot be earlier than Loan Date.": "முதல் தவணைத் தேதி கடன் தேதிக்கு முன்னதாக இருக்கக்கூடாது.",
     "Please enter the full name.": "முழுப் பெயரை உள்ளிடவும்.",
     "Please enter the mobile number.": "கைப்பேசி எண்ணை உள்ளிடவும்.",
     "Please enter the Aadhaar number.": "ஆதார் எண்ணை உள்ளிடவும்.",

@@ -49,6 +49,7 @@ const getReLoanDate = (record) => {
   if (!record) return null;
   const rawDate =
     record.createdAt ||
+    record.loan?.loanDate ||
     record.customer?.applicationDate ||
     record.applicationDate ||
     record.loan?.applicationDate ||

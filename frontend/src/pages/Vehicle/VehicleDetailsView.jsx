@@ -283,7 +283,7 @@ const VehicleDetailsView = ({ vehicleRecord, onBack, onViewExpenseHistory, backL
   const saleDateLimits = {
     today: localToday(),
     seizureDate: (record?.vehicle?.seizureDetails || record?.seizureDetails || {}).seizureDate || '',
-    loanDate: record?.customer?.applicationDate || '',
+    loanDate: record?.loan?.loanDate || record?.customer?.applicationDate || '',
   };
   const saleDateProblem = validateSaleDate(saleDate, saleDateLimits);
   const saleDateMin = [saleDateLimits.seizureDate, saleDateLimits.loanDate].map((d) => String(d).slice(0, 10)).sort().at(-1);

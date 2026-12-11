@@ -10,9 +10,6 @@ const isDate = (s) => {
   return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]
 }
 
-const shown = (s) =>
-  new Date(`${s}T00:00:00Z`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
-
 export const INVALID_FIRST_DUE_DATE = 'Please enter a valid First Due Date.'
 
 // → '' when valid, otherwise the message to show.
@@ -21,6 +18,6 @@ export const validateFirstDueDate = (value, loanDate) => {
   if (!s) return 'Please select the First Due Date.'
   if (!isDate(s)) return INVALID_FIRST_DUE_DATE
   const from = String(loanDate ?? '').trim()
-  if (isDate(from) && s < from) return `First Due Date can't be earlier than the Loan Date (${shown(from)}).`
+  if (isDate(from) && s < from) return 'First Due Date cannot be earlier than Loan Date.'
   return ''
 }
