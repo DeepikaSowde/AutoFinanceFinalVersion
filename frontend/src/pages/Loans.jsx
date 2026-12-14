@@ -19,7 +19,7 @@ import {
 import LoanDetailsView from "./customer/LoanDetailsView";
 import { generateSchedule } from "../components/RepaymentScheduleTable";
 import { calculateLoanOutstanding } from "../utils/loanCalculations";
-import { syncVehiclesWithClosedLoans } from "../utils/vehicleStatusHelper";
+import { isSeizedVehicleLoan, syncVehiclesWithClosedLoans } from "../utils/vehicleStatusHelper";
 
 import { formatDate, parseToDate } from "../utils/dateUtils";
 import { nameMatches } from "../utils/nameSearch";
@@ -184,7 +184,7 @@ export default function Loans() {
         status = "Foreclosed";
       } else if (rawStatus.toLowerCase() === "closed" || (outstandingAmount <= 0 && rawStatus !== "Foreclosed")) {
         status = "Closed";
-      } else if (String(record.vehicleStatus || vehicle.status || "").trim().toLowerCase() === "seized") {
+      } else if (isSeizedVehicleLoan(record)) {
         status = "Seized";
       } else if (overdueInstalls.length > 0) {
         status = "Overdue";

@@ -14,7 +14,7 @@ import { calculateRepayment } from '../../components/Loantab';
 import { calculateLoanOutstanding } from '../../utils/loanCalculations';
 import { getPaymentInstallmentLabel } from '../../utils/paymentInstallmentUtils';
 import { getVehicleDisplayImage } from '../../utils/vehicleImageHelper';
-import { getEffectiveVehicleStatus } from '../../utils/vehicleStatusHelper';
+import { getEffectiveVehicleStatus, isSeizedVehicleLoan } from '../../utils/vehicleStatusHelper';
 
 export { getPaymentInstallmentLabel };
 
@@ -400,7 +400,7 @@ export default function CustomerView({ customerId, initialLoanId, onBack, backLa
   );
 
   const totalLoans = customerLoans.length;
-  const activeLoans = customerLoans.filter(l => l.status === 'Active' || l.status === 'Overdue').length;
+  const activeLoans = customerLoans.filter(l => (l.status === 'Active' || l.status === 'Overdue') && !isSeizedVehicleLoan(l)).length;
   const totalOutstanding = customerLoans.reduce((sum, l) => sum + (Number(l.outstandingAmount) || 0), 0);
   const totalOverdue = customerLoans.filter(l => l.status === 'Overdue').reduce((sum, l) => sum + (Number(l.overdueAmount) || 0), 0);
 

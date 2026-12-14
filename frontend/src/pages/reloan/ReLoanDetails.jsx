@@ -31,6 +31,7 @@ import { loadPayments } from '../../services/collectionApi';
 import { extractRecordCustomerId, extractRecordLoanId } from '../customer/CustomerView';
 import { saveCustomerOnboarding } from '../../utils/customerOnboardingStorage';
 import { parseToDate } from '../../utils/dateUtils';
+import { isSeizedVehicleLoan } from '../../utils/vehicleStatusHelper';
 import useRestorableState from '../../hooks/useRestorableState';
 
 const formatCurrency = (val) => {
@@ -292,7 +293,9 @@ const ReLoanDetails = () => {
   // Overall Loan History Aggregations (Five Summary Cards)
   const historySummary = useMemo(() => {
     const totalLoans = analyzedLoans.length;
-    const activeLoans = analyzedLoans.filter((l) => l.status === 'Active' || l.status === 'Overdue');
+    const activeLoans = analyzedLoans.filter(
+      (l) => (l.status === 'Active' || l.status === 'Overdue') && !isSeizedVehicleLoan(l.record)
+    );
     const closedLoans = analyzedLoans.filter((l) => l.status === 'Closed' || l.status === 'Midway Closed');
     const foreclosedLoans = analyzedLoans.filter((l) => l.isForeclosed || l.status === 'Foreclosed');
     const loansWithOutstanding = analyzedLoans.filter((l) => l.outstandingAmount > 0.01);

@@ -17,6 +17,13 @@ const isClosedLoan = (record) => {
   return record.isMidwayClosed === true || CLOSED_LOAN_STATUSES.includes(loanStatus);
 };
 
+/**
+ * True when the loan's vehicle is seized. Such a loan is not counted as an
+ * active loan anywhere (Loans page, Dashboard, Customer, Re-Loan).
+ */
+export const isSeizedVehicleLoan = (record) =>
+  String(record?.vehicleStatus || record?.vehicle?.status || '').trim().toLowerCase() === 'seized';
+
 export const getEffectiveVehicleStatus = (customerOrLoan) => {
   if (!customerOrLoan) return 'Active';
 

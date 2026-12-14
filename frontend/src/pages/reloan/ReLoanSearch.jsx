@@ -23,6 +23,7 @@ import LoanDetailsView from '../customer/LoanDetailsView';
 import { DATA_CHANGED_EVENT } from '../../services/api';
 import { loadCustomerEntries } from '../../services/customerApi';
 import { nameMatches } from "../../utils/nameSearch";
+import { isSeizedVehicleLoan } from '../../utils/vehicleStatusHelper';
 import useRestorableState from '../../hooks/useRestorableState';
 
 const formatCurrency = (value) => {
@@ -193,6 +194,7 @@ const ReLoanSearch = () => {
       const totalLoansCount = customerLoans.length;
       const activeLoansCount = customerLoans.filter(({ record: r }) => {
         const st = (r.status || r.loan?.status || 'Active').toLowerCase();
+        if (isSeizedVehicleLoan(r)) return false;
         return (
           st !== 'closed' &&
           st !== 'midway closed' &&
