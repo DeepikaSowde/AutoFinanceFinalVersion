@@ -68,6 +68,7 @@ const StatusBadge = ({ status }) => {
     "Midway Closed": "bg-amber-100 text-amber-800 border-amber-300",
     Overdue: "bg-amber-50 text-amber-800 border-amber-300",
     Foreclosed: "bg-purple-50 text-purple-700 border-purple-200",
+    Seized: "bg-rose-50 text-rose-700 border-rose-200",
   };
 
   return (
@@ -164,8 +165,10 @@ export default function Loans() {
       // Status determination:
       // 1. Foreclosed: loan closed early via foreclosure settlement
       // 2. Closed: loan is fully repaid (outstandingAmount <= 0) or marked Closed
-      // 3. Overdue: has an unpaid installment whose due date is strictly earlier than today
-      // 4. Active: ongoing loan without overdue installments
+      // 3. Seized: open loan whose vehicle is seized (not counted as active,
+      //    same rule as the Operational Dashboard)
+      // 4. Overdue: has an unpaid installment whose due date is strictly earlier than today
+      // 5. Active: ongoing loan without overdue installments
       const rawStatus = String(record.status || loan.status || '').trim();
       const isForeclosed = rawStatus.toLowerCase() === "foreclosed" || Boolean(record.isForeclosed || record.foreclosure);
       const isMidwayClosed = Boolean(
@@ -181,6 +184,8 @@ export default function Loans() {
         status = "Foreclosed";
       } else if (rawStatus.toLowerCase() === "closed" || (outstandingAmount <= 0 && rawStatus !== "Foreclosed")) {
         status = "Closed";
+      } else if (String(record.vehicleStatus || vehicle.status || "").trim().toLowerCase() === "seized") {
+        status = "Seized";
       } else if (overdueInstalls.length > 0) {
         status = "Overdue";
       } else {
@@ -434,7 +439,7 @@ export default function Loans() {
 
             {statusDropdownOpen && (
               <div className="absolute left-0 top-full mt-1 z-30 w-full rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
-                {["All Statuses", "Active", "Overdue", "Closed", "Midway Closed", "Foreclosed"].map((option) => (
+                {["All Statuses", "Active", "Overdue", "Closed", "Midway Closed", "Foreclosed", "Seized"].map((option) => (
                   <button
                     key={option}
                     type="button"
