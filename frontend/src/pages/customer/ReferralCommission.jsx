@@ -99,7 +99,9 @@ const ReferralCommission = () => {
   const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(false);
 
+  // A commission can be edited only while it is Pending; a Paid one is closed.
   const handleOpenEditModal = (item) => {
+    if (item.status === "Paid") return;
     setEditModalItem(item);
     setEditPercentage(item.percentage ? String(item.percentage) : "");
     setEditNotes(item.notes || "");
@@ -510,14 +512,16 @@ const ReferralCommission = () => {
                         <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 border border-slate-200">
                           {row.percentage ? `${row.percentage}%` : "—"}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditModal(row)}
-                          className="p-1 text-slate-400 hover:text-[#006052] hover:bg-emerald-50 rounded transition cursor-pointer"
-                          title="Edit Commission Rate (%)"
-                        >
-                          <Pencil className="h-3 w-3" />
-                        </button>
+                        {row.status !== "Paid" && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditModal(row)}
+                            className="p-1 text-slate-400 hover:text-[#006052] hover:bg-emerald-50 rounded transition cursor-pointer"
+                            title="Edit Commission Rate (%)"
+                          >
+                            <Pencil className="h-3 w-3" />
+                          </button>
+                        )}
                       </div>
                     </td>
 
@@ -587,14 +591,6 @@ const ReferralCommission = () => {
                               <div>Paid on {row.paidDate || "—"}</div>
                               <div className="font-semibold text-slate-600">via {row.paymentMode || "Cash"}{row.transactionId ? ` · ${row.transactionId}` : ""}</div>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEditModal(row)}
-                              className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition cursor-pointer"
-                              title="Edit Commission Rate (Preserves Payment)"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </button>
                           </div>
                         )}
                       </div>
@@ -991,15 +987,6 @@ const ReferralCommission = () => {
                     </span>
                   </div>
                 </div>
-
-                {editModalItem.status === "Paid" && (
-                  <div className="rounded-lg bg-emerald-50/70 p-3 border border-emerald-200 text-xs text-emerald-900">
-                    <p className="font-semibold">Payment Status: Paid on {editModalItem.paidDate || "—"}</p>
-                    <p className="mt-0.5 text-[11px] text-emerald-700">
-                      Editing the percentage recalculates the payout without overwriting payment records or creating duplicate expenses.
-                    </p>
-                  </div>
-                )}
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">

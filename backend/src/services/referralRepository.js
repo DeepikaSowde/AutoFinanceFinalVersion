@@ -254,6 +254,8 @@ export const updateReferralRate = async (referralId, { percentage, commissionAmo
     const row = locked.rows[0];
 
     if (!row) return false;
+    // Only a Pending commission can be edited; once paid it is closed.
+    if (row.status === "Paid") throw httpError("A paid commission can't be edited.", 409);
 
     const pct = Number(percentage);
     if (!(pct >= 0 && pct <= 100)) throw httpError("Commission percentage must be between 0 and 100.");
