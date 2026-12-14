@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import PaymentReferenceField from "../../components/PaymentReferenceField";
+import { paymentReferenceError, paymentReferenceValue } from "../../utils/paymentReference";
 import {
   ArrowLeft,
   Search,
@@ -70,6 +72,10 @@ const ReferralCommission = () => {
   // Modal states
   const [payModalItem, setPayModalItem] = useState(null);
   const [payMode, setPayMode] = useState("Cash");
+  const [payRef, setPayRef] = useState("");
+  const [payRefShown, setPayRefShown] = useState(false);
+  // Set at once on the first click, so a double click can't pay the commission twice.
+  const payLock = useRef(false);
   const [payDate, setPayDate] = useState(new Date().toISOString().slice(0, 10));
   const [payNotes, setPayNotes] = useState("");
 
@@ -174,6 +180,7 @@ const ReferralCommission = () => {
         status: r.status,
         paidDate: r.paidDate || null,
         paymentMode: r.paymentMode || null,
+        transactionId: r.transactionId || "",
         notes: r.remarks || "",
         createdAt: r.commissionDate || r.createdAt,
       }));
@@ -262,7 +269,13 @@ const ReferralCommission = () => {
 
   // Handle Mark as Paid — the server books the Referral Commission expense.
   const handleConfirmPayment = async () => {
-    if (!payModalItem || saving) return;
+    if (!payModalItem || saving || payLock.current) return;
+    // UPI, Bank Transfer and Cheque payments need their transaction reference.
+    if (paymentReferenceError(payMode, payRef)) {
+      setPayRefShown(true);
+      return;
+    }
+    payLock.current = true;
 
     setSaving(true);
     try {
@@ -283,6 +296,7 @@ const ReferralCommission = () => {
         commissionId,
         paidDate: payDate,
         paymentMode: payMode,
+        transactionId: paymentReferenceValue(payMode, payRef),
         notes: payNotes || `Commission paid to ${payModalItem.referrerName} for loan ${payModalItem.loanId}`,
       });
 
@@ -291,6 +305,7 @@ const ReferralCommission = () => {
     } catch (err) {
       alert(err.message || "Could not record the payment.");
     } finally {
+      payLock.current = false;
       setSaving(false);
     }
   };
@@ -538,6 +553,8 @@ const ReferralCommission = () => {
                                   setPayModalItem(row);
                                   setPayDate(new Date().toISOString().slice(0, 10));
                                   setPayMode("Cash");
+                                  setPayRef("");
+                                  setPayRefShown(false);
                                   setPayNotes("");
                                 }}
                                 className="inline-flex items-center gap-1 rounded-md bg-[#006052] px-3 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-[#004d42] transition cursor-pointer"
@@ -568,7 +585,7 @@ const ReferralCommission = () => {
                           <div className="flex items-center gap-2">
                             <div className="text-[11px] text-slate-500 text-right">
                               <div>Paid on {row.paidDate || "—"}</div>
-                              <div className="font-semibold text-slate-600">via {row.paymentMode || "Cash"}</div>
+                              <div className="font-semibold text-slate-600">via {row.paymentMode || "Cash"}{row.transactionId ? ` · ${row.transactionId}` : ""}</div>
                             </div>
                             <button
                               type="button"
@@ -674,7 +691,7 @@ const ReferralCommission = () => {
                 </label>
                 <select
                   value={payMode}
-                  onChange={(e) => setPayMode(e.target.value)}
+                  onChange={(e) => { setPayMode(e.target.value); setPayRef(""); setPayRefShown(false); }}
                   className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs sm:text-sm text-slate-800 focus:border-[#006052] focus:outline-none focus:ring-1 focus:ring-[#006052]/30"
                 >
                   <option value="Cash">Cash</option>
@@ -683,6 +700,15 @@ const ReferralCommission = () => {
                   <option value="Cheque">Cheque</option>
                 </select>
               </div>
+
+              <PaymentReferenceField
+                mode={payMode}
+                value={payRef}
+                onChange={setPayRef}
+                showError={payRefShown}
+                onBlur={() => setPayRefShown(true)}
+                inputClassName="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs sm:text-sm text-slate-800 focus:border-[#006052] focus:outline-none focus:ring-1 focus:ring-[#006052]/30"
+              />
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">

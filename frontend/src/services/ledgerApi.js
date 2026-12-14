@@ -25,6 +25,7 @@ const toIncome = (income) => ({
   penaltyType: income.penaltyType || '',
   gracePeriod: income.gracePeriod ?? '',
   transactionRef: income.reference || '',
+  paymentRef: income.paymentRef || '',
   // Set on a foreclosure shortfall recovered from the customer.
   isForeclosureRecovery: Boolean(income.isForeclosureRecovery),
   vehicleRegNo: income.vehicleRegNo || '',
@@ -38,6 +39,7 @@ const toExpense = (expense) => ({
   mode: expense.paymentMode,
   remarks: expense.remarks,
   description: expense.description || '',
+  paymentRef: expense.paymentRef || '',
   createdAt: expense.createdAt,
   // Set on a Vehicle Expense: the vehicle (and its loan) it was spent on.
   vehicleId: expense.vehicleId || '',
@@ -88,22 +90,25 @@ export const loadLedgerData = async () => {
   return { investors: investorData.investors, customers, payments, incomeData, expenseData, vehicleSales }
 }
 
-export const addIncome = ({ type, amount, date, mode, remarks }) =>
+export const addIncome = ({ type, amount, date, mode, remarks, transactionId = '' }) =>
   apiPost('/incomes', {
     category: type,
     amount,
     incomeDate: date,
     paymentMode: mode,
+    // UPI transaction ID / bank reference / cheque number; blank for Cash.
+    paymentRef: transactionId,
     remarks,
     status: 'Received',
   })
 
-export const addExpense = ({ category, amount, date, mode, remarks, vehicleLink = null }) =>
+export const addExpense = ({ category, amount, date, mode, remarks, vehicleLink = null, transactionId = '' }) =>
   apiPost('/expenses', {
     category,
     amount,
     expenseDate: date,
     paymentMode: mode,
+    paymentRef: transactionId,
     remarks,
     status: 'Paid',
     ...(vehicleLink || {}),

@@ -8,6 +8,7 @@
 // Number, address and file rules are the same ones the Customer step uses.
 
 import { validateMobile } from './mobile'
+import { paymentReferenceError } from './paymentReference'
 import { validateAadhaar, validateKycFileMeta, needsReattach } from './kyc'
 import { validateAddress, validateLocality, validatePincode } from './customerDetails'
 
@@ -129,6 +130,8 @@ export const validatePerson = (person = {}, type = 'guarantor', { principal = 0 
       : Number(amount) > 0
       ? ''
       : 'The commission works out to ₹0. Enter a higher percentage.'
+    // A commission paid now by UPI, Bank Transfer or Cheque needs its reference.
+    errors.transactionId = person?.payCommission ? paymentReferenceError(person?.paymentMode || 'Cash', person?.transactionId) : ''
   }
   return errors
 }

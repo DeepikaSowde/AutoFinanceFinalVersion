@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
+import PaymentReferenceField from "./PaymentReferenceField";
 import {
   Users,
   UserCheck,
@@ -646,7 +647,11 @@ const ContactPersonForm = ({
                           <button
                             key={mode}
                             type="button"
-                            onClick={() => onChange("paymentMode", mode)}
+                            onClick={() => {
+                              onChange("paymentMode", mode);
+                              // A reference belongs to one payment mode.
+                              onChange("transactionId", "");
+                            }}
                             className={`px-2 py-0.5 rounded text-xs font-semibold border transition-all cursor-pointer ${
                               isSelected
                                 ? "bg-[#006052] text-white border-[#006052] shadow-2xs"
@@ -661,6 +666,15 @@ const ContactPersonForm = ({
                     <span className="text-[11px] text-emerald-800 ml-auto font-medium">
                       ✓ Will be recorded as an expense under "Referral Commission"
                     </span>
+                    <PaymentReferenceField
+                      mode={data.paymentMode || "Cash"}
+                      value={data.transactionId || ""}
+                      onChange={(value) => onChange("transactionId", value)}
+                      showError={Boolean(errors.transactionId)}
+                      onBlur={() => onFieldBlur("transactionId")}
+                      className="w-full"
+                      inputClassName="h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-xs sm:text-sm text-slate-800 focus:border-[#006052] focus:outline-none focus:ring-1 focus:ring-[#006052]/30"
+                    />
                   </div>
                 ) : (
                   <p className="text-[11px] text-slate-400">

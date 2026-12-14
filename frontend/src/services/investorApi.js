@@ -11,6 +11,7 @@ const toTransaction = (tx) => ({
   date: tx.date,
   transferMode: tx.investmentMode,
   paymentMode: tx.paymentMode,
+  paymentRef: tx.reference || '',
   reason: tx.reason,
   remarks: tx.notes,
   locked: tx.locked,
@@ -68,6 +69,7 @@ export const addInvestor = ({ origin, form }) =>
     amount: origin === 'Opening' ? form.openingBalance : form.investmentAmount,
     date: origin === 'Opening' ? form.openingDate : form.investmentDate,
     transferMode: form.transferMode,
+    transactionId: form.transactionId || '',
   })
 
 export const reinvest = (investorId, form) =>
@@ -75,6 +77,7 @@ export const reinvest = (investorId, form) =>
     amount: form.investmentAmount,
     date: form.investmentDate,
     investmentMode: form.transferMode,
+    transactionId: form.transactionId || '',
     kind: 'Re-Investment',
   })
 
@@ -83,6 +86,7 @@ export const debitInvestor = (investorId, form) =>
     amount: form.debitAmount,
     date: form.debitDate,
     paymentMode: form.paymentMode,
+    transactionId: form.transactionId || '',
     reason: form.reason,
     remarks: form.remarks,
   })

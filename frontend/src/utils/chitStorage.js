@@ -98,8 +98,8 @@ export const saveChitCompanies = async (list = []) => {
  * Records a "Chit Paid" (expense) or "Chit Income" (income) against a chit
  * scheme; the server books the expense / income with it.
  */
-export const saveChitTransaction = async ({ type, chitId, amount, date, paymentType = "Cash" }) => {
-  const saved = await apiPost("/chits/transactions", { type, chitId, amount, date, paymentType });
+export const saveChitTransaction = async ({ type, chitId, amount, date, paymentType = "Cash", transactionId = "" }) => {
+  const saved = await apiPost("/chits/transactions", { type, chitId, amount, date, paymentType, transactionId });
   await refreshChitData();
   return saved;
 };

@@ -9,6 +9,7 @@ import { query, withTransaction } from "../db/connection.js";
 import { currentTenantId } from "../db/tenantContext.js";
 import { aadhaarError, normalizeAadhaar } from "./kyc.js";
 import { getReferrals, insertCommission } from "./referralRepository.js";
+import { assertPaymentReference } from "./paymentReference.js";
 
 const pad = (number, length = 5) => String(number).padStart(length, "0");
 
@@ -341,6 +342,8 @@ const assertValidCommission = (commission = {}, loanAmount) => {
   if (commission.pay === true && !(commissionAmountOf(commission, loanAmount) > 0)) {
     throw httpError("Commission amount must be greater than zero to be paid.");
   }
+  // Paid now by UPI, Bank Transfer or Cheque: its reference is needed.
+  if (commission.pay === true) assertPaymentReference(commission.paymentMode || "Cash", commission.transactionId);
 };
 
 /*
@@ -403,6 +406,7 @@ export const linkPersonToLoan = async (input = {}, user) => {
             amount,
             paid: commission.pay === true,
             paymentMode: commission.paymentMode,
+            transactionId: commission.transactionId,
             remarks: commission.pay === true
               ? `Referral commission paid on loan creation (${commission.paymentMode || "Cash"}) for loan ${loan.loan_id}`
               : `Referral commission for loan ${loan.loan_id}`,
@@ -448,6 +452,7 @@ export const addPersonCommission = async (personId, input = {}) => {
         paid: true,
         paidDate: input.date,
         paymentMode: input.paymentMode || "Cash",
+        transactionId: input.transactionId,
         remarks: input.notes || "",
       },
       {

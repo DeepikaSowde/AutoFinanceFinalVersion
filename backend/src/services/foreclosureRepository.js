@@ -373,6 +373,7 @@ export const applySettlement = async (client, { vehicleRow, loanId, regNo: vehic
         vehicleId: vehicleRow.id,
         vehicleRegNo: regNo,
         customerName: who,
+        paymentRef: reference,
         isForeclosureRecovery: true,
         createdBy: performedBy,
       });
@@ -428,6 +429,7 @@ export const applySettlement = async (client, { vehicleRow, loanId, regNo: vehic
       vehicleId: vehicleRow.id,
       vehicleRegNo: regNo,
       customerName: who,
+      paymentRef: reference,
       isForeclosurePayout: true,
       createdBy: performedBy,
     });

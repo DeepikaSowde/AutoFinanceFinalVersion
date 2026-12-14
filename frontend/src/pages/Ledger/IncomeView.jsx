@@ -596,6 +596,12 @@ const IncomeView = ({ data }) => {
                       <span className="font-medium text-slate-500">Payment Mode</span>
                       <span className="font-bold text-slate-900">{viewTransaction.mode}</span>
                     </div>
+                    {viewTransaction.paymentRef && (
+                      <div className="flex justify-between items-center py-1 border-b border-slate-100">
+                        <span className="font-medium text-slate-500">Transaction ID</span>
+                        <span className="font-bold text-slate-900 break-all text-right">{viewTransaction.paymentRef}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between items-center py-1">
                       <span className="font-medium text-slate-500">Remarks</span>
                       <span className="font-bold text-slate-900">{viewTransaction.remarks || 'EMI Collection'}</span>
@@ -628,6 +634,12 @@ const IncomeView = ({ data }) => {
                     <span className="font-medium text-slate-500">Payment Mode</span>
                     <span className="font-bold text-slate-900">{viewTransaction.mode}</span>
                   </div>
+                  {viewTransaction.paymentRef && (
+                    <div className="flex justify-between items-center py-1 border-b border-slate-100">
+                      <span className="font-medium text-slate-500">Transaction ID</span>
+                      <span className="font-bold text-slate-900 break-all text-right">{viewTransaction.paymentRef}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between items-center py-1">
                     <span className="font-medium text-slate-500">Remarks</span>
                     <span className="font-bold text-slate-900">{viewTransaction.remarks || 'Investment Deposit'}</span>
@@ -675,6 +687,12 @@ const IncomeView = ({ data }) => {
                     <span className="font-medium text-slate-500">Payment Mode</span>
                     <span className="font-bold text-slate-900">{viewTransaction.mode || 'Cash'}</span>
                   </div>
+                  {viewTransaction.paymentRef && (
+                    <div className="flex justify-between items-center py-1 border-b border-slate-100">
+                      <span className="font-medium text-slate-500">Transaction ID</span>
+                      <span className="font-bold text-slate-900 break-all text-right">{viewTransaction.paymentRef}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between items-center py-1">
                     <span className="font-medium text-slate-500">Description</span>
                     <span className="font-bold text-slate-900">{viewTransaction.remarks || `Vehicle Sale – ${viewTransaction.regNo || ''}`}</span>
@@ -726,6 +744,12 @@ const IncomeView = ({ data }) => {
                     <span className="font-medium text-slate-500">Payment Mode</span>
                     <span className="font-bold text-slate-900">{viewTransaction.mode || 'Cash'}</span>
                   </div>
+                  {viewTransaction.paymentRef && (
+                    <div className="flex justify-between items-center py-1 border-b border-slate-100">
+                      <span className="font-medium text-slate-500">Transaction ID</span>
+                      <span className="font-bold text-slate-900 break-all text-right">{viewTransaction.paymentRef}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between items-center py-1">
                     <span className="font-medium text-slate-500">Remarks</span>
                     <span className="font-bold text-slate-900">{viewTransaction.remarks || 'Penalty Income'}</span>
@@ -752,6 +776,12 @@ const IncomeView = ({ data }) => {
                     <span className="font-medium text-slate-500">Payment Mode</span>
                     <span className="font-bold text-slate-900">{viewTransaction.mode}</span>
                   </div>
+                  {viewTransaction.paymentRef && (
+                    <div className="flex justify-between items-center py-1 border-b border-slate-100">
+                      <span className="font-medium text-slate-500">Transaction ID</span>
+                      <span className="font-bold text-slate-900 break-all text-right">{viewTransaction.paymentRef}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between items-center py-1">
                     <span className="font-medium text-slate-500">Remarks</span>
                     <span className="font-bold text-slate-900">{viewTransaction.remarks || 'None'}</span>

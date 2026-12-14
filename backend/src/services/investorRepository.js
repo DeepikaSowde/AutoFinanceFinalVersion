@@ -7,6 +7,7 @@
 import { query, withTransaction } from "../db/connection.js";
 import { currentTenantId } from "../db/tenantContext.js";
 import { aadhaarError, normalizeAadhaar } from "./kyc.js";
+import { assertPaymentReference } from "./paymentReference.js";
 
 const roundMoney = (value) => {
   const number = Number(value);
@@ -284,6 +285,10 @@ const insertTransaction = async (
 
 export const createInvestor = async (input = {}) => {
   validateInvestor(input);
+  // When the mode is given, a UPI / Bank Transfer / Cheque investment needs its reference.
+  if (input.investment?.investmentMode) {
+    assertPaymentReference(input.investment.investmentMode, input.investment.referenceNumber || input.investment.transactionId);
+  }
 
   const amount = roundMoney(input.investment.initialAmount);
 
@@ -345,12 +350,16 @@ export const addInvestorInvestment = async ({
   investorId,
   amount,
   date,
-  reference = "",
+  reference: referenceNumber = "",
+  transactionId: paymentRef = "",
   investmentMode = "Bank Transfer",
   notes = "Additional investment",
   kind = "Re-Investment",
 } = {}) => {
   const value = Number(amount);
+  const reference = String(paymentRef || referenceNumber || "").trim();
+  // A UPI, Bank Transfer or Cheque investment says which payment it was.
+  assertPaymentReference(investmentMode, reference);
 
   const investorResult = await query("SELECT pk FROM investors WHERE id = $1 AND tenant_id = $2", [investorId, currentTenantId()]);
   const investorRow = investorResult.rows[0];
@@ -420,6 +429,10 @@ export const createInvestorEntry = async (input = {}) => {
     throw new InvestorError(aadhaarMessage);
   }
 
+  // A new investor's money received by UPI, Bank Transfer or Cheque needs its
+  // reference; an Opening balance is brought forward, not received.
+  if (origin !== "Opening") assertPaymentReference(input.transferMode, input.transactionId);
+
   const investorId = await withTransaction(async (client) => {
     if (origin === "Opening") {
       const frozen = await client.query("SELECT value FROM app_settings WHERE key = 'opening_freeze' AND tenant_id = $1", [
@@ -466,6 +479,7 @@ export const createInvestorEntry = async (input = {}) => {
       amount,
       date: input.date,
       investmentMode: input.transferMode || "",
+      reference: origin === "Opening" ? "" : String(input.transactionId ?? "").trim(),
       kind: origin === "Opening" ? "Opening Balance" : "New Investment",
       notes: origin === "Opening" ? "Opening balance" : "Initial investment",
     });
@@ -488,6 +502,7 @@ export const debitInvestor = async ({
   paymentMode = "",
   reason = "",
   remarks = "",
+  transactionId: paymentReference = "",
 } = {}) => {
   const value = Number(amount);
 
@@ -498,6 +513,9 @@ export const debitInvestor = async ({
   if (!date || !paymentMode || !String(reason).trim()) {
     throw new InvestorError("Date, payment mode and reason are required.");
   }
+
+  // Money paid back by UPI, Bank Transfer or Cheque needs its reference.
+  assertPaymentReference(paymentMode, paymentReference);
 
   const transactionId = await withTransaction(async (client) => {
     await client.query("SELECT pg_advisory_xact_lock(hashtext('investment_pool:' || $1::text))", [currentTenantId()]);
@@ -538,6 +556,7 @@ export const debitInvestor = async ({
       amount: value,
       date,
       paymentMode,
+      reference: String(paymentReference ?? "").trim(),
       reason: String(reason).trim(),
       notes: String(remarks || "").trim(),
       kind: "Debit",

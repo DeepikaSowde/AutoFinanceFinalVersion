@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import PaymentReferenceField from '../../components/PaymentReferenceField';
+import { paymentReferenceError, paymentReferenceValue } from '../../utils/paymentReference';
 import { useNavigate } from 'react-router-dom';
 import {
   Phone,
@@ -69,6 +71,43 @@ const ForeclosureDetailsView = ({
   const [settlementActionError, setSettlementActionError] = useState('');
   const [settlementSuccessAlert, setSettlementSuccessAlert] = useState('');
   const [isSavingSettlement, setIsSavingSettlement] = useState(false);
+  // How the shortfall was collected / the surplus paid, with its transaction reference.
+  const [settlementPayMode, setSettlementPayMode] = useState('Cash');
+  const [settlementPayRef, setSettlementPayRef] = useState('');
+  const [settlementPayRefShown, setSettlementPayRefShown] = useState(false);
+  // Set at once on the first click, so a double click can't record the payment twice.
+  const settlementLock = useRef(false);
+  const settlementPaymentFields = (
+    <div className="space-y-3">
+      <div>
+        <label className="block font-semibold text-slate-700 mb-1">
+          Payment Mode <span className="text-rose-500">*</span>
+        </label>
+        <select
+          value={settlementPayMode}
+          onChange={(e) => {
+            setSettlementPayMode(e.target.value);
+            setSettlementPayRef('');
+            setSettlementPayRefShown(false);
+          }}
+          className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+        >
+          <option value="Cash">Cash</option>
+          <option value="UPI">UPI</option>
+          <option value="Bank Transfer">Bank Transfer</option>
+          <option value="Cheque">Cheque</option>
+        </select>
+      </div>
+      <PaymentReferenceField
+        mode={settlementPayMode}
+        value={settlementPayRef}
+        onChange={setSettlementPayRef}
+        showError={settlementPayRefShown}
+        onBlur={() => setSettlementPayRefShown(true)}
+        labelClassName="block font-semibold text-slate-700 mb-1"
+      />
+    </div>
+  );
 
   // Close modals on Escape key
   useEffect(() => {
@@ -334,6 +373,9 @@ const ForeclosureDetailsView = ({
     }
 
     setSettlementNotesInput(settlement.notes || '');
+    setSettlementPayMode('Cash');
+    setSettlementPayRef('');
+    setSettlementPayRefShown(false);
     setShowSettlementModal(true);
   };
 
@@ -341,9 +383,17 @@ const ForeclosureDetailsView = ({
   // against the sale's shortfall / profit, books the income (collection) or
   // expense (payout), and keeps the decision in the vehicle's history.
   const handleConfirmSettlement = async () => {
-    if (isSavingSettlement) return;
+    if (isSavingSettlement || settlementLock.current) return;
     setSettlementActionError('');
     setSettlementSuccessAlert('');
+    // Money moves only for a collection or a payout: UPI, Bank Transfer and
+    // Cheque need their transaction reference before anything is saved.
+    const movesMoney = selectedDecision === 'recovery' || selectedDecision === 'payout';
+    if (movesMoney && paymentReferenceError(settlementPayMode, settlementPayRef)) {
+      setSettlementPayRefShown(true);
+      return;
+    }
+    settlementLock.current = true;
     setIsSavingSettlement(true);
 
     try {
@@ -395,6 +445,9 @@ const ForeclosureDetailsView = ({
         decision,
         amount: ['recovery', 'payout'].includes(decision) ? numAmt : 0,
         notes: settlementNotesInput.trim(),
+        ...(['recovery', 'payout'].includes(decision)
+          ? { paymentMode: settlementPayMode, transactionId: paymentReferenceValue(settlementPayMode, settlementPayRef) }
+          : {}),
       });
 
       if (typeof refreshData === 'function') {
@@ -406,10 +459,12 @@ const ForeclosureDetailsView = ({
         setShowSettlementModal(false);
         setIsModifyingSettlement(false);
         setSettlementSuccessAlert('');
+        settlementLock.current = false;
         setIsSavingSettlement(false);
       }, 1000);
     } catch (err) {
       setSettlementActionError(err.message || 'Failed to save settlement decision.');
+      settlementLock.current = false;
       setIsSavingSettlement(false);
     }
   };
@@ -1485,6 +1540,7 @@ const ForeclosureDetailsView = ({
                             className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
                           />
                         </div>
+                        {settlementPaymentFields}
                       </div>
                     )}
 
@@ -1517,6 +1573,7 @@ const ForeclosureDetailsView = ({
                             className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                           />
                         </div>
+                        {settlementPaymentFields}
                       </div>
                     )}
 
@@ -1628,6 +1685,7 @@ const ForeclosureDetailsView = ({
                             className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                           />
                         </div>
+                        {settlementPaymentFields}
                       </div>
                     )}
 

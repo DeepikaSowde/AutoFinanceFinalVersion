@@ -101,6 +101,7 @@ export const getEligibleIncomeTransactions = (rawIncomeData = [], payments = [],
               investorId: inv.id,
               investorName: inv.name,
               mode: tx.transferMode || tx.paymentMode || 'Bank Transfer',
+              paymentRef: tx.paymentRef || '',
               remarks: `${tx.type} received from ${inv.name}`,
               isCapital: true
             });

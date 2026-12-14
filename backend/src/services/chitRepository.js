@@ -9,6 +9,7 @@ import { query, withTransaction } from "../db/connection.js";
 import { currentTenantId } from "../db/tenantContext.js";
 import { insertExpense } from "./expenseRepository.js";
 import { insertIncome } from "./incomeRepository.js";
+import { assertPaymentReference } from "./paymentReference.js";
 
 const roundMoney = (value) => {
   const number = Number(value);
@@ -53,6 +54,7 @@ const mapTransaction = (row) => ({
   amount: Number(row.amount),
   date: row.txn_date,
   paymentType: row.payment_mode,
+  transactionId: row.reference || "",
   expenseId: row.expense_id || "",
   incomeId: row.income_id || "",
   createdAt: iso(row.created_at),
@@ -165,12 +167,15 @@ export const addChitSchemes = async (companyId, chits) => {
  * A chit payment or receipt, with its expense ("Chit Paid") or income
  * ("Chit Income") booked in the same transaction.
  */
-export const createChitTransaction = async ({ type, chitId, amount, date, paymentType } = {}, createdBy) => {
+export const createChitTransaction = async ({ type, chitId, amount, date, paymentType, transactionId } = {}, createdBy) => {
   if (!TYPES.includes(type)) throw httpError("Transaction type must be Chit Paid or Chit Income.");
   const value = roundMoney(amount);
   if (!(value > 0)) throw httpError("Please enter an amount greater than 0.");
   const txnDate = String(date || "").slice(0, 10) || new Date().toISOString().slice(0, 10);
   const mode = String(paymentType || "Cash").trim() || "Cash";
+  // UPI, Bank Transfer and Cheque payments need their reference.
+  const reference = String(transactionId ?? "").trim();
+  assertPaymentReference(mode, reference);
 
   const id = await withTransaction(async (client) => {
     const s = await client.query(
@@ -183,14 +188,15 @@ export const createChitTransaction = async ({ type, chitId, amount, date, paymen
     if (!scheme) throw httpError("Chit scheme not found.", 404);
 
     const r = await client.query(
-      `INSERT INTO chit_transactions (id, tenant_id, scheme_pk, type, amount, txn_date, payment_mode, created_by)
-       VALUES ('', $1, $2, $3, $4, $5, $6, $7) RETURNING pk`,
-      [currentTenantId(), scheme.pk, type, value, txnDate, mode, createdBy || null]
+      `INSERT INTO chit_transactions (id, tenant_id, scheme_pk, type, amount, txn_date, payment_mode, created_by, reference)
+       VALUES ('', $1, $2, $3, $4, $5, $6, $7, $8) RETURNING pk`,
+      [currentTenantId(), scheme.pk, type, value, txnDate, mode, createdBy || null, reference || null]
     );
     const pk = r.rows[0].pk;
     const txId = `CHT-${pad(pk)}`;
 
     const link = {
+      paymentRef: reference,
       chitTxId: txId,
       companyId: scheme.company_id,
       companyName: scheme.company_name,

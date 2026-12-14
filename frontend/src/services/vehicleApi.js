@@ -31,8 +31,14 @@ export const previewForeclosure = (vehicleId, { salePrice, saleDate, vehicleExpe
 // The settlement with the customer once sold: decision is recovery (collect
 // part or all of a shortfall), waiver, payout (pay the profit) or retained,
 // or breakeven. The server books the income / expense for money that moves.
-export const settleVehicleSale = (vehicleId, { decision, amount, notes }) =>
-  apiPost(`/vehicles/${vehicleId}/settlement`, { decision, amount: Number(amount) || 0, notes })
+export const settleVehicleSale = (vehicleId, { decision, amount, notes, paymentMode, transactionId }) =>
+  apiPost(`/vehicles/${vehicleId}/settlement`, {
+    decision,
+    amount: Number(amount) || 0,
+    notes,
+    // How the money moved, with its UPI ID / bank reference / cheque number.
+    ...(paymentMode ? { paymentMode, transactionId: transactionId || '' } : {}),
+  })
 
 // "Proceeds received" is what is left of the price after sale costs; the
 // server records price and costs and works out the foreclosure cost and the

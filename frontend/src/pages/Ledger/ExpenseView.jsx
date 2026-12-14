@@ -55,6 +55,7 @@ const ExpenseView = ({ onAddExpense, data }) => {
             amount: Number(tx.amount || 0),
             date: tx.date || new Date().toISOString().slice(0, 10),
             mode: tx.paymentMode || 'Bank Transfer',
+            paymentRef: tx.paymentRef || '',
             remarks: tx.remarks ? `${tx.reason || 'Withdrawal'} - ${tx.remarks}` : (tx.reason || 'Investor Withdrawal'),
             investorId: inv.id,
             investorName: inv.name,
@@ -625,6 +626,11 @@ const ExpenseView = ({ onAddExpense, data }) => {
                 <div className="col-span-2 border-t border-slate-100 pt-5">
                   <p className="text-[12px] font-medium text-slate-500 mb-1">Payment Mode</p>
                   <p className="text-[14px] font-bold text-slate-900">{viewTransaction.mode || "—"}</p>
+                  {viewTransaction.paymentRef && (
+                    <p className="mt-1 text-[12px] font-medium text-slate-500">
+                      Transaction ID: <span className="font-bold text-slate-900 break-all">{viewTransaction.paymentRef}</span>
+                    </p>
+                  )}
                 </div>
 
                 <div className="col-span-2 border-t border-slate-100 pt-5">

@@ -23,6 +23,7 @@ import { deleteDraft, getDraft, listDrafts, saveDraft } from '../services/draftA
 import { getFundingSummary, hasGuarantorIn, hasReferralIn, principalOf, submitLoanApplication } from '../services/customerApi'
 import { CheckCircle2, FileText, Trash2, X, RefreshCw } from 'lucide-react'
 import { recordPersonRelationship } from '../utils/guarantorReferralStorage'
+import { paymentReferenceValue } from '../utils/paymentReference'
 import { formatDate } from '../utils/dateUtils'
 import { validateChassis } from '../utils/chassis'
 import { localToday } from '../utils/applicationDate'
@@ -862,6 +863,7 @@ const NewLoan = () => {
           commissionAmount: filled.referral.commissionAmount,
           payCommission: form.referral?.payCommission,
           paymentMode: form.referral?.paymentMode || 'Cash',
+          transactionId: paymentReferenceValue(form.referral?.paymentMode || 'Cash', form.referral?.transactionId),
         })
       }
       const linkErrors = []

@@ -26,6 +26,8 @@ import { isDateInRange, formatDateTimeParts, getLocalDateString } from "../../ut
 import DateRangeFilter from "../../components/DateRangeFilter";
 import { calculateTotalInflow } from "../../utils/incomeCalculations";
 import useRestorableState from '../../hooks/useRestorableState';
+import PaymentReferenceField from '../../components/PaymentReferenceField';
+import { paymentReferenceError, paymentReferenceValue } from '../../utils/paymentReference';
 
 const formatCurrency = (value) => `₹${Math.round(Number(value || 0)).toLocaleString("en-IN")}`;
 
@@ -121,6 +123,8 @@ const Ledger = () => {
   const [incomeAmount, setIncomeAmount] = useState('');
   const [incomeDate, setIncomeDate] = useState(new Date().toISOString().slice(0, 10));
   const [incomeMode, setIncomeMode] = useState('Cash');
+  const [incomeRef, setIncomeRef] = useState('');
+  const [incomeRefShown, setIncomeRefShown] = useState(false);
   const [incomeRemarks, setIncomeRemarks] = useState('');
 
   // Expense Form States
@@ -128,6 +132,10 @@ const Ledger = () => {
   const [expenseAmount, setExpenseAmount] = useState('');
   const [expenseDate, setExpenseDate] = useState(new Date().toISOString().slice(0, 10));
   const [expenseMode, setExpenseMode] = useState('Cash');
+  const [expenseRef, setExpenseRef] = useState('');
+  const [expenseRefShown, setExpenseRefShown] = useState(false);
+  // Set at once on the first click, so a double click can't save the payment twice.
+  const submitLock = useRef(false);
   const [expenseRemarks, setExpenseRemarks] = useState('');
   const [withdrawalInvestorId, setWithdrawalInvestorId] = useState('');
   const [incomeInvestorId, setIncomeInvestorId] = useState('');
@@ -181,6 +189,9 @@ const Ledger = () => {
     setIncomeRemarks('');
     setIncomeInvestorId('');
     setIncomeError('');
+    setIncomeMode('Cash');
+    setIncomeRef('');
+    setIncomeRefShown(false);
     setTriggerRefresh(prev => prev + 1);
   };
 
@@ -198,23 +209,32 @@ const Ledger = () => {
       setIncomeError('Please select an investor for the investment capital.');
       return;
     }
-    if (saving) return;
+    // UPI, Bank Transfer and Cheque need their transaction reference.
+    if (paymentReferenceError(incomeMode, incomeRef)) {
+      setIncomeRefShown(true);
+      return;
+    }
+    if (saving || submitLock.current) return;
+    submitLock.current = true;
 
     setSaving(true);
     try {
+      const transactionId = paymentReferenceValue(incomeMode, incomeRef);
       if (isCapital) {
         await reinvest(incomeInvestorId, {
           investmentAmount: amountNum,
           investmentDate: incomeDate,
           transferMode: incomeMode,
+          transactionId,
         });
       } else {
-        await addIncome({ type: incomeType, amount: amountNum, date: incomeDate, mode: incomeMode, remarks: incomeRemarks });
+        await addIncome({ type: incomeType, amount: amountNum, date: incomeDate, mode: incomeMode, remarks: incomeRemarks, transactionId });
       }
       resetIncomeForm();
     } catch (error) {
       setIncomeError(error.message);
     } finally {
+      submitLock.current = false;
       setSaving(false);
     }
   };
@@ -228,6 +248,9 @@ const Ledger = () => {
     setVehicleSearchQuery('');
     setIsVehicleDropdownOpen(false);
     setExpenseError('');
+    setExpenseMode('Cash');
+    setExpenseRef('');
+    setExpenseRefShown(false);
     setTriggerRefresh(prev => prev + 1);
   };
 
@@ -260,10 +283,17 @@ const Ledger = () => {
         return;
       }
     }
-    if (saving) return;
+    // UPI, Bank Transfer and Cheque need their transaction reference.
+    if (paymentReferenceError(expenseMode, expenseRef)) {
+      setExpenseRefShown(true);
+      return;
+    }
+    if (saving || submitLock.current) return;
+    submitLock.current = true;
 
     setSaving(true);
     try {
+      const transactionId = paymentReferenceValue(expenseMode, expenseRef);
       if (isWithdrawal) {
         await debitInvestor(withdrawalInvestorId, {
           debitAmount: amountNum,
@@ -271,6 +301,7 @@ const Ledger = () => {
           paymentMode: expenseMode,
           reason: 'Withdrawal',
           remarks: expenseRemarks || 'Investor Withdrawal',
+          transactionId,
         });
       } else {
         // A Vehicle Expense is linked to its vehicle, so it shows in that
@@ -285,12 +316,13 @@ const Ledger = () => {
               loanId: selectedVehicleForExpense.loanId || '',
             }
           : null;
-        await addExpense({ category: expenseCategory, amount: amountNum, date: expenseDate, mode: expenseMode, remarks: expenseRemarks, vehicleLink });
+        await addExpense({ category: expenseCategory, amount: amountNum, date: expenseDate, mode: expenseMode, remarks: expenseRemarks, vehicleLink, transactionId });
       }
       resetExpenseForm();
     } catch (error) {
       setExpenseError(error.message);
     } finally {
+      submitLock.current = false;
       setSaving(false);
     }
   };
@@ -985,13 +1017,22 @@ const Ledger = () => {
               </div>
               <div>
                 <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">Payment Mode *</label>
-                <select value={incomeMode} onChange={e => setIncomeMode(e.target.value)} className="w-full h-11 border border-slate-300 rounded-xl px-3 text-[14px] font-medium text-slate-700 outline-none focus:border-[#006052] focus:ring-1 focus:ring-[#006052] shadow-sm transition-all">
+                <select value={incomeMode} onChange={e => { setIncomeMode(e.target.value); setIncomeRef(''); setIncomeRefShown(false); }} className="w-full h-11 border border-slate-300 rounded-xl px-3 text-[14px] font-medium text-slate-700 outline-none focus:border-[#006052] focus:ring-1 focus:ring-[#006052] shadow-sm transition-all">
                   <option>Cash</option>
                   <option>UPI</option>
                   <option>Bank Transfer</option>
                   <option>Cheque</option>
                 </select>
               </div>
+              <PaymentReferenceField
+                mode={incomeMode}
+                value={incomeRef}
+                onChange={setIncomeRef}
+                showError={incomeRefShown}
+                onBlur={() => setIncomeRefShown(true)}
+                labelClassName="block text-[11px] font-bold uppercase text-slate-400 mb-1"
+                inputClassName="w-full h-11 border border-slate-300 rounded-xl px-3 text-[14px] font-medium text-slate-700 outline-none focus:border-[#006052] focus:ring-1 focus:ring-[#006052] shadow-sm transition-all"
+              />
               <div>
                 <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">Description / Remarks</label>
                 <input
@@ -1273,13 +1314,22 @@ const Ledger = () => {
 
               <div>
                 <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">Payment Mode *</label>
-                <select value={expenseMode} onChange={e => setExpenseMode(e.target.value)} className="w-full h-11 border border-slate-300 rounded-xl px-3 text-[14px] font-medium text-slate-700 outline-none focus:border-[#006052] focus:ring-1 focus:ring-[#006052] shadow-sm transition-all">
+                <select value={expenseMode} onChange={e => { setExpenseMode(e.target.value); setExpenseRef(''); setExpenseRefShown(false); }} className="w-full h-11 border border-slate-300 rounded-xl px-3 text-[14px] font-medium text-slate-700 outline-none focus:border-[#006052] focus:ring-1 focus:ring-[#006052] shadow-sm transition-all">
                   <option>Cash</option>
                   <option>UPI</option>
                   <option>Bank Transfer</option>
                   <option>Cheque</option>
                 </select>
               </div>
+              <PaymentReferenceField
+                mode={expenseMode}
+                value={expenseRef}
+                onChange={setExpenseRef}
+                showError={expenseRefShown}
+                onBlur={() => setExpenseRefShown(true)}
+                labelClassName="block text-[11px] font-bold uppercase text-slate-400 mb-1"
+                inputClassName="w-full h-11 border border-slate-300 rounded-xl px-3 text-[14px] font-medium text-slate-700 outline-none focus:border-[#006052] focus:ring-1 focus:ring-[#006052] shadow-sm transition-all"
+              />
 
               <div>
                 <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1">Description / Remarks</label>

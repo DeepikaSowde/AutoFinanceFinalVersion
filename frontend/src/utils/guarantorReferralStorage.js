@@ -124,6 +124,7 @@ export const recordPersonRelationship = async ({
   commissionPercentage,
   payCommission,
   paymentMode,
+  transactionId,
 }) => {
   if (!person) return null;
 
@@ -156,6 +157,7 @@ export const recordPersonRelationship = async ({
           percentage: Number(pick(commissionPercentage, person.commissionPercentage)) || 0,
           pay: payCommission === true || person.payCommission === true,
           paymentMode: paymentMode || person.paymentMode || "Cash",
+          transactionId: transactionId || person.transactionId || "",
         }
       : undefined,
   });
@@ -167,10 +169,11 @@ export const recordPersonRelationship = async ({
 /**
  * Pays a pending referral commission; the server books the expense.
  */
-export const markReferralCommissionPaid = async ({ commissionId, paidDate, paymentMode, notes }) => {
+export const markReferralCommissionPaid = async ({ commissionId, paidDate, paymentMode, transactionId, notes }) => {
   const paid = await apiPost(`/referrals/${commissionId}/pay`, {
     paidDate: paidDate || new Date().toISOString().slice(0, 10),
     paymentMode: paymentMode || "Cash",
+    transactionId: transactionId || "",
     notes: notes || "",
   });
   await refreshGuarantorReferralRecords().catch(() => {});
@@ -181,7 +184,7 @@ export const markReferralCommissionPaid = async ({ commissionId, paidDate, payme
  * Adds a further commission for a person from their page in the register,
  * paid on the given date with a linked expense.
  */
-export const addReferralCommission = async ({ personId, customerId, customerName, loanId, amount, date, notes, paymentMode }) => {
+export const addReferralCommission = async ({ personId, customerId, customerName, loanId, amount, date, notes, paymentMode, transactionId }) => {
   const numAmount = Number(amount);
   if (isNaN(numAmount) || numAmount <= 0) {
     throw new Error("Invalid commission amount. Must be greater than 0.");
@@ -193,6 +196,7 @@ export const addReferralCommission = async ({ personId, customerId, customerName
     date: date ? String(date).slice(0, 10) : new Date().toISOString().slice(0, 10),
     notes: notes || "",
     paymentMode: paymentMode || "Cash",
+    transactionId: transactionId || "",
     loanId: hasLoan ? loanId : "",
     customerId: hasLoan && customerId !== "—" ? customerId : "",
     customerName: customerName || "",

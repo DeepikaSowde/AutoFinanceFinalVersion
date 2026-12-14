@@ -27,6 +27,8 @@ import {
 } from '../utils/chitStorage';
 import { formatDate } from '../utils/dateUtils';
 import useRestorableState from '../hooks/useRestorableState';
+import PaymentReferenceField from '../components/PaymentReferenceField';
+import { paymentReferenceError, paymentReferenceValue } from '../utils/paymentReference';
 
 const ChitInvestment = () => {
   const [companies, setCompanies] = useState([]);
@@ -91,6 +93,10 @@ const ChitInvestment = () => {
   const [formAmount, setFormAmount] = useState("");
   const [formDate, setFormDate] = useState(new Date().toISOString().slice(0, 10));
   const [formPaymentType, setFormPaymentType] = useState("Cash");
+  const [formTransactionId, setFormTransactionId] = useState("");
+  const [formTransactionIdShown, setFormTransactionIdShown] = useState(false);
+  // Set at once on the first click, so a double click can't save the payment twice.
+  const txSaveLock = useRef(false);
   const [txError, setTxError] = useState("");
 
   // Form states for Add Company Modal (Change 2: 5 fields per chit scheme + Existing Company support)
@@ -363,6 +369,14 @@ const ChitInvestment = () => {
       return;
     }
 
+    // UPI, Bank Transfer and Cheque need their transaction reference.
+    if (paymentReferenceError(formPaymentType, formTransactionId)) {
+      setFormTransactionIdShown(true);
+      return;
+    }
+    if (txSaveLock.current) return;
+    txSaveLock.current = true;
+
     const company = companies.find((c) => c.id === formCompanyId);
     const chit = company?.chits?.find((ch) => ch.id === formChitId);
 
@@ -376,15 +390,21 @@ const ChitInvestment = () => {
         chitName: chit?.name || "",
         amount: amt,
         date: formDate,
-        paymentType: formPaymentType
+        paymentType: formPaymentType,
+        transactionId: paymentReferenceValue(formPaymentType, formTransactionId)
       });
     } catch (err) {
       setTxError(err.message || "Could not save the chit transaction.");
       return;
+    } finally {
+      txSaveLock.current = false;
     }
 
     setShowAddTxModal(false);
     setFormAmount("");
+    setFormPaymentType("Cash");
+    setFormTransactionId("");
+    setFormTransactionIdShown(false);
     setTxError("");
   };
 
@@ -1419,7 +1439,7 @@ const ChitInvestment = () => {
                             <p className="font-bold text-slate-800">
                               {tx.chitName} · <span className="font-normal text-slate-500">{formatDateCell(tx.date)}</span>
                             </p>
-                            <span className="text-[10px] text-slate-400">Mode: {tx.paymentType}</span>
+                            <span className="text-[10px] text-slate-400">Mode: {tx.paymentType}{tx.transactionId ? ` · ID: ${tx.transactionId}` : ""}</span>
                           </div>
                           <div className="text-right">
                             <span className={`font-bold ${isExp ? 'text-rose-700' : 'text-[#006052]'}`}>
@@ -1581,7 +1601,7 @@ const ChitInvestment = () => {
                         >
                           <div>
                             <p className="font-bold text-slate-800">
-                              {formatDateCell(tx.date)} · <span className="font-normal text-slate-500">Mode: {tx.paymentType}</span>
+                              {formatDateCell(tx.date)} · <span className="font-normal text-slate-500">Mode: {tx.paymentType}{tx.transactionId ? ` · ID: ${tx.transactionId}` : ""}</span>
                             </p>
                             <span className="text-[10px] text-slate-400">ID: {tx.id}</span>
                           </div>
@@ -1777,7 +1797,7 @@ const ChitInvestment = () => {
                   </label>
                   <select
                     value={formPaymentType}
-                    onChange={(e) => setFormPaymentType(e.target.value)}
+                    onChange={(e) => { setFormPaymentType(e.target.value); setFormTransactionId(""); setFormTransactionIdShown(false); }}
                     className="w-full h-11 border border-slate-300 rounded-xl px-3 text-xs sm:text-sm font-medium text-slate-700 outline-none focus:border-[#006052] focus:ring-1 focus:ring-[#006052] shadow-2xs transition-all"
                   >
                     <option value="Cash">Cash</option>
@@ -1787,6 +1807,15 @@ const ChitInvestment = () => {
                   </select>
                 </div>
               </div>
+              <PaymentReferenceField
+                mode={formPaymentType}
+                value={formTransactionId}
+                onChange={setFormTransactionId}
+                showError={formTransactionIdShown}
+                onBlur={() => setFormTransactionIdShown(true)}
+                labelClassName="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5"
+                inputClassName="w-full h-11 border border-slate-300 rounded-xl px-3 text-xs sm:text-sm font-medium text-slate-700 outline-none focus:border-[#006052] focus:ring-1 focus:ring-[#006052] shadow-2xs transition-all"
+              />
 
               {txError && (
                 <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">

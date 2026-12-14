@@ -55,6 +55,7 @@ import {
   saveReLoanRules,
 } from "../services/reloanRepository.js";
 import { requirePermission, requireRole } from "../middleware/requireAuth.js";
+import { assertPaymentReference } from "../services/paymentReference.js";
 
 // Money data also feeds the overview screens, so those can read it too.
 const OVERVIEW_READERS = ["ledger.view", "dashboard.view", "control-center.view"];
@@ -189,6 +190,8 @@ expensesRouter.post(
   "/",
   requirePermission("expense.add"),
   asyncHandler(async (req, res) => {
+    // UPI, Bank Transfer and Cheque payments need their reference.
+    assertPaymentReference(req.body?.paymentMode, req.body?.paymentRef);
     res.status(201).json(await addExpense(req.body || {}));
   })
 );
@@ -197,6 +200,13 @@ expensesRouter.put(
   "/:expenseId",
   requirePermission("expense.edit"),
   asyncHandler(async (req, res) => {
+    // Changing the payment mode to UPI / Bank Transfer / Cheque needs the reference too.
+    if (req.body?.paymentMode !== undefined) {
+      const current = await getExpenseById(req.params.expenseId);
+      if (current && req.body.paymentMode !== current.paymentMode) {
+        assertPaymentReference(req.body.paymentMode, req.body.paymentRef ?? current.paymentRef);
+      }
+    }
     const expense = await updateExpense(req.params.expenseId, req.body || {});
 
     if (!expense) {
@@ -251,6 +261,8 @@ incomesRouter.post(
   "/",
   requirePermission("income.add"),
   asyncHandler(async (req, res) => {
+    // UPI, Bank Transfer and Cheque payments need their reference.
+    assertPaymentReference(req.body?.paymentMode, req.body?.paymentRef);
     res.status(201).json(await addIncome(req.body || {}));
   })
 );
@@ -259,6 +271,13 @@ incomesRouter.put(
   "/:incomeId",
   requirePermission("income.edit"),
   asyncHandler(async (req, res) => {
+    // Changing the payment mode to UPI / Bank Transfer / Cheque needs the reference too.
+    if (req.body?.paymentMode !== undefined) {
+      const current = await getIncomeById(req.params.incomeId);
+      if (current && req.body.paymentMode !== current.paymentMode) {
+        assertPaymentReference(req.body.paymentMode, req.body.paymentRef ?? current.paymentRef);
+      }
+    }
     const income = await updateIncome(req.params.incomeId, req.body || {});
 
     if (!income) {

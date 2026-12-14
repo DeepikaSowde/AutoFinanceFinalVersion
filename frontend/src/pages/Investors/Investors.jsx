@@ -1,4 +1,6 @@
-import { useMemo, useState, useEffect, useCallback } from "react";
+import { useMemo, useState, useEffect, useCallback, useRef } from "react";
+import PaymentReferenceField from "../../components/PaymentReferenceField";
+import { paymentReferenceError, paymentReferenceValue } from "../../utils/paymentReference";
 import {
   Users,
   Database,
@@ -86,6 +88,27 @@ const Investors = () => {
   };
 
   const updateForm = (field, value) => setForm((curr) => ({ ...curr, [field]: value }));
+  // A reference belongs to one payment mode: changing the mode clears it.
+  const updateMode = (field, value) => setForm((curr) => ({ ...curr, [field]: value, transactionId: "", referenceShown: false }));
+  // UPI, Bank Transfer and Cheque payments need their reference (the server checks too).
+  const referenceMissing = (mode) => {
+    if (!paymentReferenceError(mode, form.transactionId)) return false;
+    updateForm("referenceShown", true);
+    return true;
+  };
+  const referenceField = (mode) => (
+    <PaymentReferenceField
+      mode={mode}
+      value={form.transactionId || ""}
+      onChange={(value) => updateForm("transactionId", value)}
+      showError={Boolean(form.referenceShown)}
+      onBlur={() => updateForm("referenceShown", true)}
+      labelClassName="mb-2 block text-[14px] font-semibold text-slate-700"
+      inputClassName={inputClass}
+    />
+  );
+  // Set at once on the first click, so a double click can't save a payment twice.
+  const actionLock = useRef(false);
 
   const openModal = (modalName, investor = null) => {
     setFormError("");
@@ -93,7 +116,9 @@ const Investors = () => {
     setForm({
       investmentDate: today,
       debitDate: today,
-      openingDate: today
+      openingDate: today,
+      // The box shows Bank Transfer from the start, so the form holds it too.
+      transferMode: "Bank Transfer"
     });
     setSelectedInvestor(investor);
     setActiveModal(modalName);
@@ -129,7 +154,8 @@ const Investors = () => {
   // Runs a write, reloads from the server, and reports the outcome. The
   // server re-checks every rule, so its message is what the user sees.
   const runAction = async (action, message, { keepModal = false } = {}) => {
-    if (saving) return false;
+    if (saving || actionLock.current) return false;
+    actionLock.current = true;
     setSaving(true);
     setFormError("");
     try {
@@ -142,6 +168,7 @@ const Investors = () => {
       setFormError(error.message);
       return false;
     } finally {
+      actionLock.current = false;
       setSaving(false);
     }
   };
@@ -167,7 +194,8 @@ const Investors = () => {
       setFormError("Please complete all required fields.");
       return;
     }
-    runAction(() => addInvestor({ origin: "New Investor", form }), `${form.name.trim()} added successfully.`);
+    if (referenceMissing(form.transferMode)) return;
+    runAction(() => addInvestor({ origin: "New Investor", form: { ...form, transactionId: paymentReferenceValue(form.transferMode, form.transactionId) } }), `${form.name.trim()} added successfully.`);
   };
 
   const handleReinvest = (e) => {
@@ -176,8 +204,9 @@ const Investors = () => {
       setFormError("Please complete all required fields.");
       return;
     }
+    if (referenceMissing(form.transferMode)) return;
     runAction(
-      () => reinvest(selectedInvestor.id, form),
+      () => reinvest(selectedInvestor.id, { ...form, transactionId: paymentReferenceValue(form.transferMode, form.transactionId) }),
       `Re-investment added for ${selectedInvestor.name}.`
     );
   };
@@ -206,8 +235,9 @@ const Investors = () => {
       return;
     }
 
+    if (referenceMissing(form.paymentMode)) return;
     runAction(
-      () => debitInvestor(selectedInvestor.id, form),
+      () => debitInvestor(selectedInvestor.id, { ...form, transactionId: paymentReferenceValue(form.paymentMode, form.transactionId) }),
       `Debit of ₹${debitAmount.toLocaleString("en-IN")} processed for ${selectedInvestor.name}.`
     );
   };
@@ -490,7 +520,8 @@ const Investors = () => {
             </FormSection>
             <FormSection title="Investment Details">
               <FormField label="Investment Amount" required><input type="number" min="0" value={form.investmentAmount || ''} onChange={(e) => updateForm("investmentAmount", e.target.value)} className={inputClass} /></FormField>
-              <FormField label="Amount Transfer Mode" required><select value={form.transferMode || 'Bank Transfer'} onChange={(e) => updateForm("transferMode", e.target.value)} className={inputClass}>{["Bank Transfer", "UPI", "Cheque", "Cash"].map((mode) => <option key={mode} value={mode}>{mode}</option>)}</select></FormField>
+              <FormField label="Amount Transfer Mode" required><select value={form.transferMode || 'Bank Transfer'} onChange={(e) => updateMode("transferMode", e.target.value)} className={inputClass}>{["Bank Transfer", "UPI", "Cheque", "Cash"].map((mode) => <option key={mode} value={mode}>{mode}</option>)}</select></FormField>
+              {referenceField(form.transferMode)}
               <FormField label="Investment Date" required><input type="date" value={form.investmentDate || new Date().toISOString().slice(0, 10)} onChange={(e) => updateForm("investmentDate", e.target.value)} className={inputClass} /></FormField>
             </FormSection>
             {formError && <p className="text-[15px] font-medium text-red-600 bg-red-50 p-3 rounded-lg border border-red-100">{formError}</p>}
@@ -512,7 +543,8 @@ const Investors = () => {
             </div>
             <div className="space-y-4 pt-2">
               <FormField label="Investment Amount" required><input type="number" min="1" value={form.investmentAmount || ''} onChange={(e) => updateForm("investmentAmount", e.target.value)} className={inputClass} autoFocus /></FormField>
-              <FormField label="Transfer Mode" required><select value={form.transferMode || 'Bank Transfer'} onChange={(e) => updateForm("transferMode", e.target.value)} className={inputClass}>{["Bank Transfer", "UPI", "Cheque", "Cash"].map((mode) => <option key={mode} value={mode}>{mode}</option>)}</select></FormField>
+              <FormField label="Transfer Mode" required><select value={form.transferMode || 'Bank Transfer'} onChange={(e) => updateMode("transferMode", e.target.value)} className={inputClass}>{["Bank Transfer", "UPI", "Cheque", "Cash"].map((mode) => <option key={mode} value={mode}>{mode}</option>)}</select></FormField>
+              {referenceField(form.transferMode)}
               <FormField label="Investment Date" required><input type="date" value={form.investmentDate || new Date().toISOString().slice(0, 10)} onChange={(e) => updateForm("investmentDate", e.target.value)} className={inputClass} /></FormField>
             </div>
             {formError && <p className="text-[15px] font-medium text-red-600 bg-red-50 p-3 rounded-lg border border-red-100">{formError}</p>}
@@ -562,7 +594,7 @@ const Investors = () => {
                   <input type="date" value={form.debitDate || new Date().toISOString().slice(0, 10)} onChange={(e) => updateForm("debitDate", e.target.value)} className={inputClass} />
                 </FormField>
                 <FormField label="Payment Mode" required>
-                  <select value={form.paymentMode || ""} onChange={(e) => updateForm("paymentMode", e.target.value)} className={inputClass}>
+                  <select value={form.paymentMode || ""} onChange={(e) => updateMode("paymentMode", e.target.value)} className={inputClass}>
                     <option value="">Select Mode</option>
                     <option value="Bank Transfer">Bank Transfer</option>
                     <option value="UPI">UPI</option>
@@ -570,6 +602,7 @@ const Investors = () => {
                     <option value="Cash">Cash</option>
                   </select>
                 </FormField>
+                {referenceField(form.paymentMode)}
               </div>
 
               <FormField label="Reason" required>

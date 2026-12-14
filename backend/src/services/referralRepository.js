@@ -17,6 +17,8 @@ const roundMoney = (value) => {
 
 const pad = (number, length = 4) => String(number).padStart(length, "0");
 
+import { assertPaymentReference } from "./paymentReference.js";
+
 const iso = (value) => (value ? new Date(value).toISOString() : "");
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -49,6 +51,7 @@ export const mapReferral = (row) => ({
   commissionDate: row.commission_date || "",
   paidDate: row.paid_date || "",
   paymentMode: row.payment_mode || "",
+  transactionId: row.transaction_ref || "",
   remarks: row.remarks || "",
   expenseId: row.expense_id || "",
   createdAt: iso(row.created_at),
@@ -82,13 +85,15 @@ export const getReferralById = async (referralId) => {
 };
 
 // Books the expense for a commission being paid and returns its id.
-const bookCommissionExpense = (client, commission, { paidDate, paymentMode, notes }) =>
+const bookCommissionExpense = (client, commission, { paidDate, paymentMode, transactionId, notes }) =>
   insertExpense(client, {
     amount: commission.amount,
     status: "Paid",
     category: "Referral Commission",
     expenseDate: paidDate,
     paymentMode,
+    // UPI transaction ID / bank reference / cheque number; blank for Cash.
+    paymentRef: transactionId || "",
     vendor: commission.agentName,
     reference: commission.loanNumber || commission.id,
     description:
@@ -119,7 +124,15 @@ export const insertCommission = async (client, commission, links = {}) => {
   if (!(amount > 0)) throw httpError("Commission amount must be greater than zero.");
 
   const commissionDate = commission.commissionDate || today();
-  const paid = commission.paid ? { paidDate: commission.paidDate || commissionDate, paymentMode: commission.paymentMode || "Cash" } : null;
+  const paid = commission.paid
+    ? {
+        paidDate: commission.paidDate || commissionDate,
+        paymentMode: commission.paymentMode || "Cash",
+        transactionId: String(commission.transactionId ?? "").trim(),
+      }
+    : null;
+  // A commission paid by UPI, Bank Transfer or Cheque says which payment it was.
+  if (paid) assertPaymentReference(paid.paymentMode, paid.transactionId);
 
   const result = await client.query(
     `INSERT INTO referral_commissions
@@ -167,9 +180,9 @@ export const insertCommission = async (client, commission, links = {}) => {
 
     await client.query(
       `UPDATE referral_commissions
-       SET status = 'Paid', paid_date = $2, payment_mode = $3, expense_id = $4, updated_at = now()
+       SET status = 'Paid', paid_date = $2, payment_mode = $3, expense_id = $4, transaction_ref = $5, updated_at = now()
        WHERE pk = $1`,
-      [pk, paid.paidDate, paid.paymentMode, expenseId]
+      [pk, paid.paidDate, paid.paymentMode, expenseId, paid.transactionId || null]
     );
   }
 
@@ -185,6 +198,9 @@ export const addReferral = async (referral = {}) => {
 };
 
 export const markReferralPaid = async (referralId, payment = {}) => {
+  const transactionId = String(payment.transactionId ?? "").trim();
+  // Refused before anything is booked: no payment without its reference.
+  assertPaymentReference(payment.paymentMode || "Cash", transactionId);
   const found = await withTransaction(async (client) => {
     // Lock the row so two clicks cannot book the expense twice.
     const locked = await client.query(
@@ -202,15 +218,16 @@ export const markReferralPaid = async (referralId, payment = {}) => {
     const expenseId = await bookCommissionExpense(client, existing, {
       paidDate,
       paymentMode,
+      transactionId,
       notes: payment.notes,
     });
 
     await client.query(
       `UPDATE referral_commissions
        SET status = 'Paid', paid_date = $2, payment_mode = $3, expense_id = $4,
-           remarks = COALESCE(NULLIF($5, ''), remarks), updated_at = now()
+           remarks = COALESCE(NULLIF($5, ''), remarks), transaction_ref = $6, updated_at = now()
        WHERE pk = $1`,
-      [locked.rows[0].pk, paidDate, paymentMode, expenseId, payment.notes || ""]
+      [locked.rows[0].pk, paidDate, paymentMode, expenseId, payment.notes || "", transactionId || null]
     );
 
     return true;
