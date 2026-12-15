@@ -50,6 +50,7 @@ import { getCurrentUser } from "../../utils/userManagementStorage";
 import { allocateInstallmentPayment, usePaymentAllocationOrder } from "../../utils/paymentAllocationSettings";
 import { nameMatches } from "../../utils/nameSearch";
 import useRestorableState from '../../hooks/useRestorableState';
+import { paymentReferenceError } from '../../utils/paymentReference';
 
 const formatCurrency = (value) => `₹${Math.round(Number(value || 0)).toLocaleString("en-IN")}`;
 
@@ -232,12 +233,7 @@ const Collection = () => {
   const [transactionId, setTransactionId] = useState("");
   const [transactionIdChecked, setTransactionIdChecked] = useState(false);
   // UPI and Bank Transfer payments need their ID; Cash does not (the server checks too).
-  const transactionIdProblem =
-    paymentMode === "Cash" || transactionId.trim()
-      ? ""
-      : paymentMode === "UPI"
-        ? "Enter the UPI transaction ID."
-        : "Enter the bank transaction ID (UTR).";
+  const transactionIdProblem = paymentReferenceError(paymentMode, transactionId);
   // An ID belongs to one payment mode: never carry a UPI ID over to a bank transfer.
   const changePaymentMode = (next) => {
     if (next === paymentMode) return;

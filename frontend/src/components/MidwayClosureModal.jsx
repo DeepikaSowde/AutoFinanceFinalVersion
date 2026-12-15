@@ -22,6 +22,7 @@ import { loadCustomerEntries } from "../services/customerApi";
 import { closeLoanMidway, loadPayments } from "../services/collectionApi";
 import { formatDate } from "../utils/dateUtils";
 import { getInstallmentPenaltySupportingAmount, usePenaltyData } from "../utils/penaltyRules";
+import { paymentReferenceError } from "../utils/paymentReference";
 
 const formatCurrency = (val) => {
   if (val === undefined || val === null || isNaN(Number(val))) return "₹0";
@@ -57,14 +58,7 @@ export default function MidwayClosureModal({
   const [transactionRefId, setTransactionRefId] = useState("");
   const [referenceChecked, setReferenceChecked] = useState(false);
   // UPI, Bank Transfer and Cheque need their reference; Cash does not (the server checks too).
-  const referenceProblem =
-    paymentMode === "Cash" || transactionRefId.trim()
-      ? ""
-      : paymentMode === "UPI"
-        ? "Enter the UPI transaction ID."
-        : paymentMode === "Cheque"
-          ? "Enter the cheque number."
-          : "Enter the bank transaction ID (UTR).";
+  const referenceProblem = paymentReferenceError(paymentMode, transactionRefId);
   const [closureRemarks, setClosureRemarks] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -461,7 +455,7 @@ export default function MidwayClosureModal({
         interestInstalments: count,
         paymentDate,
         paymentMode,
-        transactionId: transactionRefId,
+        transactionId: transactionRefId.trim(),
         remarks: closureRemarks || "",
         clientRef: closureClientRef,
       });

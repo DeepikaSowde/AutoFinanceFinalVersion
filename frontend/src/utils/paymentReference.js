@@ -19,9 +19,19 @@ export const paymentReferencePlaceholder = (mode) =>
   ({ upi: 'Enter the UPI transaction ID', bank: 'Enter the bank transaction ID (UTR)', cheque: 'Enter the cheque number' })[kind(mode)] || ''
 
 // → '' when fine, otherwise the message to show under the field.
+// UPI: letters + digits, 12-35. Bank Transfer: letters + digits, 6-35.
+// Cheque: exactly 6 digits. No fixed prefix is required.
+const RULES = {
+  upi: [/^[A-Za-z0-9]{12,35}$/, 'Enter the UPI transaction ID.', 'UPI transaction ID must be 12 to 35 letters or digits, with no spaces or special characters.'],
+  bank: [/^[A-Za-z0-9]{6,35}$/, 'Enter the bank transaction ID (UTR).', 'Bank transaction ID must be 6 to 35 letters or digits, with no spaces or special characters.'],
+  cheque: [/^[0-9]{6}$/, 'Enter the cheque number.', 'Cheque number must be exactly 6 digits.'],
+}
 export const paymentReferenceError = (mode, reference) => {
-  if (String(reference ?? '').trim()) return ''
-  return { upi: 'Enter the UPI transaction ID.', bank: 'Enter the bank transaction ID (UTR).', cheque: 'Enter the cheque number.' }[kind(mode)] || ''
+  const rule = RULES[kind(mode)]
+  if (!rule) return ''
+  const v = String(reference ?? '').trim()
+  if (!v) return rule[1]
+  return rule[0].test(v) ? '' : rule[2]
 }
 
 // What to send: the trimmed reference for a UPI / Bank / Cheque payment, else ''.
