@@ -20,6 +20,7 @@ export { getPaymentInstallmentLabel };
 
 import { formatDate, formatDateTime } from '../../utils/dateUtils';
 import { maskAadhaar } from '../../utils/kyc';
+import CustomerDocuments from '../../components/CustomerDocuments';
 import useRestorableState from '../../hooks/useRestorableState';
 
 const formatCurrency = (value) => `₹${Math.round(Number(value || 0)).toLocaleString("en-IN")}`;
@@ -909,46 +910,20 @@ export default function CustomerView({ customerId, initialLoanId, onBack, backLa
                 <div className="p-4 sm:p-5 space-y-4">
                   {['aadhaar', 'pan', 'dl', 'voter', 'otherKyc'].map(kycType => {
                     const noKey = `${kycType}No`;
-                    const fileKey = `${kycType}File`;
-                    const hasValue = !!selectedLoanData.customer?.[noKey];
-                    const hasFile = !!selectedLoanData.customer?.[fileKey];
-
-                    if (!hasValue && !hasFile) return null;
+                    const value = selectedLoanData.customer?.[noKey];
+                    if (!value) return null;
 
                     const labels = { aadhaar: 'Aadhaar Number', pan: 'PAN Number', dl: 'Driving Licence Number', voter: 'Voter ID Number', otherKyc: 'Other KYC' };
 
                     return (
-                      <div key={kycType} className="flex items-center justify-between border-b border-slate-100 pb-4 last:border-0 last:pb-0">
-                        <div className="flex items-center gap-4">
-                          {hasFile ? (
-                            <PhotoPlaceholder
-                              src={selectedLoanData.customer[fileKey]}
-                              icon={FileCheck}
-                              alt={labels[kycType]}
-                              className="h-10 w-14 rounded bg-slate-50 border border-slate-200 shadow-sm"
-                            />
-                          ) : (
-                            <div className="flex h-10 w-14 items-center justify-center rounded bg-slate-50 border border-slate-100 text-slate-300">
-                              <FileTextIcon className="h-5 w-5" />
-                            </div>
-                          )}
-                          <div>
-                            <p className="font-semibold text-slate-900">{labels[kycType]}</p>
-                            <p className="text-sm text-slate-500 mt-0.5">
-                              {/* Aadhaar shows only its last 4 digits */}
-                              {(kycType === 'aadhaar' ? maskAadhaar(selectedLoanData.customer[noKey]) : selectedLoanData.customer[noKey]) || 'Not provided'}
-                            </p>
-                          </div>
-                        </div>
-                        <span className={`text-xs font-bold px-3 py-1.5 rounded-full ${hasFile ? 'bg-emerald-50 text-[#087F5B]' : 'bg-slate-100 text-slate-600'}`}>
-                          {hasFile ? 'Uploaded' : 'No Document'}
-                        </span>
+                      <div key={kycType}>
+                        <p className="font-semibold text-slate-900">{labels[kycType]}</p>
+                        {/* Aadhaar shows only its last 4 digits */}
+                        <p className="text-sm text-slate-500 mt-0.5">{kycType === 'aadhaar' ? maskAadhaar(value) : value}</p>
                       </div>
                     );
                   })}
-                  {!['aadhaar', 'pan', 'dl', 'voter', 'otherKyc'].some(k => selectedLoanData.customer?.[`${k}No`] || selectedLoanData.customer?.[`${k}File`]) && (
-                    <div className="text-slate-500 text-sm">No KYC documents uploaded.</div>
-                  )}
+                  <CustomerDocuments customerId={primaryCustomer.customerId} />
                 </div>
               </div>
 

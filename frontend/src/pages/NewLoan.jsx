@@ -24,6 +24,7 @@ import { getFundingSummary, hasGuarantorIn, hasReferralIn, principalOf, submitLo
 import { CheckCircle2, FileText, Trash2, X, RefreshCw } from 'lucide-react'
 import { recordPersonRelationship } from '../utils/guarantorReferralStorage'
 import { paymentReferenceValue } from '../utils/paymentReference'
+import { uploadFormDocuments } from '../services/documentApi'
 import { formatDate } from '../utils/dateUtils'
 import { validateChassis } from '../utils/chassis'
 import { localToday } from '../utils/applicationDate'
@@ -877,6 +878,13 @@ const NewLoan = () => {
       }
       if (linkErrors.length) {
         alert(`Loan ${entry.loanId} was created, but these could not be saved to the Guarantor / Referral register:\n${linkErrors.join('\n')}`)
+      }
+
+      // The picked KYC files are saved to the customer. The originals, not the
+      // compressed copies: the server checks each file against its name.
+      const documentErrors = await uploadFormDocuments(entry.customerId, filled.customer)
+      if (documentErrors.length) {
+        alert(`Loan ${entry.loanId} was created, but these documents could not be saved. Add them from Customer Details:\n${documentErrors.join('\n')}`)
       }
 
       if (draftId) {
