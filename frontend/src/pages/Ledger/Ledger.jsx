@@ -964,12 +964,8 @@ const Ledger = () => {
                   }}
                   className="w-full h-11 border border-slate-300 rounded-xl px-3 text-[14px] font-medium text-slate-700 outline-none focus:border-[#006052] focus:ring-1 focus:ring-[#006052] shadow-sm transition-all"
                 >
+                  {/* Only manual income type; investor capital, chits and commissions have their own screens. */}
                   <option value="Other Income">Other Income</option>
-                  <option value="Investor Capital">Investor Capital</option>
-                  <option value="Chit Investment">Chit Investment</option>
-                  <option value="Service Income">Service Income</option>
-                  <option value="Commission">Commission</option>
-                  <option value="Other">Other</option>
                 </select>
               </div>
 
