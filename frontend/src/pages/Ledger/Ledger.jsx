@@ -383,20 +383,14 @@ const Ledger = () => {
     });
   });
 
-  // Flatten sold vehicles (net sale proceeds)
+  // Sold vehicles: two lines, like the Income and Expense pages — the sale
+  // price as Money In and the sale's own costs as Money Out.
   vehicleSales.forEach(sale => {
-    rawTransactions.push({
-      id: sale.id,
-      date: sale.date,
-      amount: sale.amount,
-      type: "Vehicle Sale",
-      source: 'sold',
-      customerName: sale.customerName,
-      loanId: sale.loanId,
-      regNo: sale.regNo,
-      salePrice: sale.salePrice,
-      saleExpenses: sale.saleExpenses
-    });
+    const base = { date: sale.date, customerName: sale.customerName, loanId: sale.loanId, regNo: sale.regNo };
+    rawTransactions.push({ ...base, id: sale.id, amount: sale.salePrice, type: "Vehicle Sale", source: 'sold' });
+    if (Number(sale.saleExpenses) > 0) {
+      rawTransactions.push({ ...base, id: `${sale.id}-EXP`, amount: sale.saleExpenses, type: "Vehicle Sale Expenses", source: 'sold_expense' });
+    }
   });
 
   // Flatten manual income
@@ -485,7 +479,13 @@ const Ledger = () => {
       amountIn = Number(tx.amount || 0);
       runningBalance += amountIn;
       typeDesc = "Vehicle Sale";
-      subDesc = `${tx.regNo} · Loan ID: ${tx.loanId} · Sold for ₹${Number(tx.salePrice).toLocaleString('en-IN')}${tx.saleExpenses ? ` less ₹${Number(tx.saleExpenses).toLocaleString('en-IN')} costs` : ''}`;
+      subDesc = `${tx.regNo} · Loan ID: ${tx.loanId} · Sold for ₹${Number(amountIn).toLocaleString('en-IN')}`;
+      name = tx.customerName;
+    } else if (tx.source === 'sold_expense') {
+      amountOut = Number(tx.amount || 0);
+      runningBalance -= amountOut;
+      typeDesc = "Vehicle Sale Expenses";
+      subDesc = `${tx.regNo} · Loan ID: ${tx.loanId} · Sale costs ₹${Number(amountOut).toLocaleString('en-IN')}`;
       name = tx.customerName;
     } else if (tx.source === 'income') {
       amountIn = Number(tx.amount || 0);
@@ -522,7 +522,8 @@ const Ledger = () => {
         case 'investor': return 'INVESTOR';
         case 'payment': return 'COLLECTION';
         case 'customer': return 'LOAN';
-        case 'sold': return 'SOLD';
+        case 'sold':
+        case 'sold_expense': return 'SOLD';
         default: return source ? source.toUpperCase() : 'UNKNOWN';
       }
     };
@@ -552,10 +553,12 @@ const Ledger = () => {
   }, 0);
 
   // Money In = the Income page's Total Inflow (collections, recorded income,
-  // investor capital) plus each sold vehicle's net proceeds, which the server
-  // keeps on the sale rather than as an income row.
+  // investor capital) plus each sold vehicle's sale price, which the server
+  // keeps on the sale rather than as an income row. The sale's own costs go
+  // to Money Out, as on the Expense page.
   const totalMoneyIn = calculateTotalInflow(incomeData, payments, investors, customers) +
-    vehicleSales.reduce((sum, s) => sum + Number(s.amount || 0), 0);
+    vehicleSales.reduce((sum, s) => sum + Number(s.salePrice || 0), 0);
+  const saleCostsTotal = vehicleSales.reduce((sum, s) => sum + Number(s.saleExpenses || 0), 0);
 
   const regularExpensesTotal = expenseData
     .filter(e => e.category !== 'Investor Withdrawal')
@@ -570,7 +573,7 @@ const Ledger = () => {
     .filter(e => e.category === 'Investor Withdrawal' && !investors.some(inv => inv.transactions?.some(t => t.id === e.transactionId || t.expenseId === e.id)))
     .reduce((sum, e) => sum + Number(e.amount || 0), 0);
 
-  const totalMoneyOut = investorDebitsTotal + unlinkedWithdrawalsTotal + customers.reduce((sum, c) => sum + Number(c.loanAmount || 0), 0) + regularExpensesTotal;
+  const totalMoneyOut = investorDebitsTotal + unlinkedWithdrawalsTotal + customers.reduce((sum, c) => sum + Number(c.loanAmount || 0), 0) + regularExpensesTotal + saleCostsTotal;
 
   const closingBalance = totalOpeningBalance + totalMoneyIn - totalMoneyOut;
 
