@@ -69,9 +69,11 @@ export const useDashboardData = (filterParam = { filterType: 'all' }) => {
         const filteredExpenses = expenseData.filter(exp => matchesDate(exp.date));
         const targetExpenses = isFilterActive ? filteredExpenses : expenseData;
 
-        // 5. Sold repossessed vehicles (net proceeds count as money in)
+        // 5. Sold repossessed vehicles, as on the Ledger: the sale price is
+        // money in and the sale's own costs are money out.
         const targetVehicleSales = isFilterActive ? vehicleSales.filter(sale => matchesDate(sale.date)) : vehicleSales;
-        const vehicleSaleProceeds = targetVehicleSales.reduce((sum, sale) => sum + Number(sale.amount || 0), 0);
+        const vehicleSaleProceeds = targetVehicleSales.reduce((sum, sale) => sum + Number(sale.salePrice || 0), 0);
+        const vehicleSaleCosts = targetVehicleSales.reduce((sum, sale) => sum + Number(sale.saleExpenses || 0), 0);
 
         // Loan calculations
         const loanCalculations = activeCustomersList.map((record) => ({
@@ -208,8 +210,8 @@ export const useDashboardData = (filterParam = { filterType: 'all' }) => {
         // Total Credit: Repayments + Manual Income + Investor Capital + Opening Balance + Vehicle Sales
         const totalCredit = totalOpeningBalance + investorMoneyIn + totalRepaid + totalIncome + vehicleSaleProceeds;
 
-        // Total Debit: Disbursed Loans + Manual Expenses + Investor Withdrawals
-        const totalDebit = totalDisbursed + totalExpense + investorMoneyOut;
+        // Total Debit: Disbursed Loans + Manual Expenses + Investor Withdrawals + Vehicle sale costs
+        const totalDebit = totalDisbursed + totalExpense + investorMoneyOut + vehicleSaleCosts;
 
         // Closing Balance and Capital Position are positions (cash on hand,
         // capital in), so under a date filter they count everything up to
@@ -238,10 +240,11 @@ export const useDashboardData = (filterParam = { filterType: 'all' }) => {
           positionOpening + positionInvestIn +
           sumUpToEnd(payments, (p) => p.date || p.createdAt) +
           sumUpToEnd(incomeData, (i) => i.date) +
-          sumUpToEnd(vehicleSales, (v) => v.date);
+          sumUpToEnd(vehicleSales, (v) => v.date, (v) => v.salePrice);
         const positionDebit =
           positionDisbursed + positionInvestOut +
-          sumUpToEnd(expenseData, (e) => e.date, undefined, (e) => e.category !== "Investor Withdrawal");
+          sumUpToEnd(expenseData, (e) => e.date, undefined, (e) => e.category !== "Investor Withdrawal") +
+          sumUpToEnd(vehicleSales, (v) => v.date, (v) => v.saleExpenses);
 
         const closingBalance = positionCredit - positionDebit;
 
@@ -276,7 +279,10 @@ export const useDashboardData = (filterParam = { filterType: 'all' }) => {
         });
         targetPayments.forEach(pay => processDate(pay.date, pay.amount, 'credit'));
         targetIncome.forEach(inc => processDate(inc.date, inc.amount, 'credit'));
-        targetVehicleSales.forEach(sale => processDate(sale.date, sale.amount, 'credit'));
+        targetVehicleSales.forEach(sale => {
+          processDate(sale.date, sale.salePrice, 'credit');
+          if (Number(sale.saleExpenses) > 0) processDate(sale.date, sale.saleExpenses, 'debit');
+        });
         investors.forEach(inv => {
           if (inv.transactions) {
             inv.transactions.forEach(tx => {
@@ -313,8 +319,10 @@ export const useDashboardData = (filterParam = { filterType: 'all' }) => {
           .map(([name, value]) => ({ name, value }));
 
         // Expense Breakdown
+        // Sale costs sit under Vehicle Expense, as on the Expense page.
         const expenseBreakdownMap = {
           'Loan Amount Given': totalDisbursed,
+          'Vehicle Expense': vehicleSaleCosts,
         };
         targetExpenses.forEach(exp => {
           const cat = exp.category || 'Other';
