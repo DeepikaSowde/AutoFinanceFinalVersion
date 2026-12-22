@@ -1,0 +1,625 @@
+// src/leads/leadRepository.js
+//
+// Demo leads: the public "Book a free demo" form (from Facebook / Google
+// ads), email verification, the automatic 30-day demo login, and the sales
+// team's follow-up (status, assignee, follow-up date, notes).
+
+import { createHash, randomBytes } from "node:crypto";
+
+import { query } from "../db/connection.js";
+import { brandedEmail, escapeHtml, sendEmail } from "../services/email.js";
+import { createDemoTenant, DEMO_DAYS } from "../superadmin/demoTenant.js";
+import * as v from "../superadmin/validate.js";
+import { passwordRecord, temporaryPassword, toPublicSalesUser } from "./salesAuth.js";
+
+export const STATUSES = ["new", "called", "demo_given", "follow_up", "won", "lost"];
+export const STATUS_LABELS = {
+  new: "New",
+  called: "Called",
+  demo_given: "Demo given",
+  follow_up: "Follow-up",
+  won: "Won",
+  lost: "Lost",
+};
+export const SOURCES = ["facebook", "google", "direct", "other"];
+export const VEHICLE_TYPES = ["two_wheeler", "three_wheeler", "four_wheeler", "commercial"];
+
+const VERIFY_HOURS = 24;
+const RESEND_COOLDOWN_SECONDS = 60;
+const MAX_VERIFY_EMAILS = 6;
+
+const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.yazhsey.autofinance";
+const demoSiteUrl = () => (process.env.DEMO_SITE_URL || "https://demo.yazhsey.in").replace(/\/+$/, "");
+const appUrl = () => (process.env.APP_URL || "https://auto-finance-final-version.vercel.app").replace(/\/+$/, "");
+
+const hashToken = (token) => createHash("sha256").update(String(token)).digest("hex");
+
+/* ---------- input ---------- */
+
+// 10-digit Indian mobile; accepts +91 / 0 prefixes and spaces.
+const mobile = (value) => {
+  const digits = v.text(value, "Mobile number", { required: true, max: 20 }).replace(/[\s()-]/g, "");
+  const clean = digits.replace(/^(\+?91)(?=\d{10}$)/, "").replace(/^0(?=\d{10}$)/, "");
+  if (!/^[6-9]\d{9}$/.test(clean)) throw v.badRequest("Enter a valid 10-digit mobile number.");
+  return clean;
+};
+
+const normaliseSource = (value, utm = {}) => {
+  const raw = String(value || utm.utm_source || "").trim().toLowerCase();
+  if (/^(facebook|fb|instagram|ig|meta)/.test(raw) || utm.fbclid) return "facebook";
+  if (/^(google|adwords|gads)/.test(raw) || utm.gclid) return "google";
+  if (!raw || raw === "direct") return "direct";
+  return "other";
+};
+
+const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid", "referrer"];
+
+const cleanUtm = (utm) => {
+  const out = {};
+  if (utm && typeof utm === "object") {
+    for (const key of UTM_KEYS) {
+      if (utm[key]) out[key] = String(utm[key]).slice(0, 300);
+    }
+  }
+  return out;
+};
+
+/* ---------- mapping ---------- */
+
+const iso = (value) => (value ? new Date(value).toISOString() : null);
+
+const mapLead = (row) => ({
+  id: row.id,
+  code: `LD-${String(row.id).padStart(4, "0")}`,
+  name: row.name,
+  company: row.company,
+  mobile: row.mobile,
+  email: row.email,
+  city: row.city,
+  vehicleTypes: row.vehicle_types || [],
+  source: row.source,
+  utm: row.utm || {},
+  status: row.status,
+  emailVerified: Boolean(row.email_verified_at),
+  emailVerifiedAt: iso(row.email_verified_at),
+  demo: {
+    created: Boolean(row.tenant_id),
+    tenantId: row.tenant_id,
+    username: row.demo_username,
+    createdAt: row.tenant_id ? iso(row.demo_created_at) : null,
+    validUntil: row.tenant_valid_until ? String(row.tenant_valid_until instanceof Date ? row.tenant_valid_until.toISOString() : row.tenant_valid_until).slice(0, 10) : null,
+    tenantStatus: row.tenant_status || null,
+    error: row.demo_error,
+  },
+  assignedTo: row.assigned_to ? { id: row.assigned_to, name: row.assigned_name } : null,
+  nextFollowUp: iso(row.next_follow_up),
+  createdAt: iso(row.created_at),
+  updatedAt: iso(row.updated_at),
+});
+
+const LEAD_SELECT = `
+  SELECT demo_requests.*, sales_users.name AS assigned_name,
+         tenants.valid_until AS tenant_valid_until, tenants.status AS tenant_status
+    FROM demo_requests
+    LEFT JOIN sales_users ON sales_users.id = demo_requests.assigned_to
+    LEFT JOIN tenants ON tenants.id = demo_requests.tenant_id`;
+
+const addEvent = (leadId, kind, body = "", salesUserId = null) =>
+  query("INSERT INTO demo_request_events (demo_request_id, sales_user_id, kind, body) VALUES ($1, $2, $3, $4)", [
+    leadId,
+    salesUserId,
+    kind,
+    body,
+  ]);
+
+/* ---------- emails ---------- */
+
+const sendVerificationEmail = async (lead, token) => {
+  const link = `${demoSiteUrl()}/demo/verify?token=${encodeURIComponent(token)}`;
+  const first = escapeHtml(lead.name.split(/\s+/)[0]);
+  await sendEmail({
+    to: lead.email,
+    toName: lead.name,
+    subject: "Verify your email to start your NidhiPay demo",
+    html: brandedEmail({
+      heading: `Hi ${first},`,
+      paragraphs: [
+        "Thanks for your interest in NidhiPay, the vehicle finance software from YazhSey Technologies.",
+        `Click the button below to verify your email. Your free ${DEMO_DAYS}-day demo login will be sent to you straight after.`,
+      ],
+      button: { href: link, label: "Verify my email" },
+      after: `<p style="margin:0;font-size:12px;color:#8a9a94">This link works for ${VERIFY_HOURS} hours. If you didn't ask for a demo, you can ignore this email.</p>`,
+    }),
+    text: `Hi ${lead.name},\n\nVerify your email to start your free NidhiPay demo:\n${link}\n\nThis link works for ${VERIFY_HOURS} hours.`,
+  });
+};
+
+const sendDemoLoginEmail = async (lead, { username, password, validUntil }) => {
+  const rows = [
+    ["Web", `<a href="${escapeHtml(appUrl())}" style="color:#006052">${escapeHtml(appUrl().replace(/^https?:\/\//, ""))}</a>`],
+    ["Username", escapeHtml(username)],
+    ["Password", escapeHtml(password)],
+    ["Valid till", escapeHtml(validUntil)],
+    ["Mobile app", `<a href="${PLAY_STORE_URL}" style="color:#006052">NidhiPay on Google Play</a>`],
+  ];
+  const table = `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;background:#f2f8f5;border:1px dashed #a7d4c3;border-radius:10px;padding:10px 14px;font-size:14px">
+${rows.map(([k, val]) => `<tr><td style="padding:4px 0;color:#5b6b65">${k}</td><td style="padding:4px 0;text-align:right;font-weight:bold">${val}</td></tr>`).join("")}
+</table>`;
+
+  await sendEmail({
+    to: lead.email,
+    toName: lead.name,
+    subject: "Your NidhiPay demo login is ready",
+    html: brandedEmail({
+      heading: `Welcome, ${escapeHtml(lead.name.split(/\s+/)[0])}!`,
+      paragraphs: [
+        `Your ${DEMO_DAYS}-day NidhiPay demo for <b>${escapeHtml(lead.company)}</b> is ready. It has sample customers, loans and collections so you can try everything.`,
+      ],
+      after: `${table}
+<p style="margin:20px 0"><a href="${escapeHtml(appUrl())}" style="background:#006052;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:bold;display:inline-block">Open NidhiPay</a></p>
+<p style="margin:0;font-size:12px;color:#8a9a94">Keep this email safe. Our team will call you soon to show you around.</p>`,
+    }),
+    text: `Your NidhiPay demo is ready.\n\nWeb: ${appUrl()}\nUsername: ${username}\nPassword: ${password}\nValid till: ${validUntil}\nMobile app: ${PLAY_STORE_URL}\n`,
+  });
+};
+
+/* ---------- public: submit, resend, verify ---------- */
+
+const issueVerification = async (lead) => {
+  const token = randomBytes(32).toString("base64url");
+  await query(
+    `UPDATE demo_requests
+        SET verify_token_hash = $2,
+            verify_expires_at = now() + ($3 || ' hours')::interval,
+            verify_sent_at = now(),
+            verify_send_count = verify_send_count + 1,
+            updated_at = now()
+      WHERE id = $1`,
+    [lead.id, hashToken(token), String(VERIFY_HOURS)]
+  );
+  try {
+    await sendVerificationEmail(lead, token);
+    return true;
+  } catch (error) {
+    console.error("Verification email failed:", error.message);
+    await addEvent(lead.id, "email_failed", "Verification email could not be sent.");
+    return false;
+  }
+};
+
+export const submitDemoRequest = async (input, { ip } = {}) => {
+  // A hidden field people never fill: bots that do get a normal-looking answer.
+  if (input.website) return { status: "sent", email: String(input.email || "") };
+
+  const name = v.text(input.name, "Your name", { required: true, max: 120 });
+  const company = v.text(input.company, "Company name", { required: true, max: 180 });
+  const phone = mobile(input.mobile);
+  const email = v.email(input.email, "Email", { required: true });
+  const city = v.text(input.city, "City", { required: true, max: 80 });
+  const vehicleTypes = [...new Set((Array.isArray(input.vehicleTypes) ? input.vehicleTypes : []).filter((t) => VEHICLE_TYPES.includes(t)))];
+  if (input.consent !== true) throw v.badRequest("Please agree to be contacted about your demo.");
+  const utm = cleanUtm(input.utm);
+  const source = normaliseSource(input.source, utm);
+
+  const existing = (
+    await query("SELECT * FROM demo_requests WHERE lower(email) = $1 ORDER BY id DESC LIMIT 1", [email])
+  ).rows[0];
+
+  if (existing?.email_verified_at) {
+    await addEvent(existing.id, "resubmitted", `Filled the demo form again (${company}, ${phone}).`);
+    return { status: "already_verified", email };
+  }
+
+  let lead;
+  if (existing) {
+    lead = (
+      await query(
+        `UPDATE demo_requests
+            SET name = $2, company = $3, mobile = $4, city = $5, vehicle_types = $6, updated_at = now()
+          WHERE id = $1 RETURNING *`,
+        [existing.id, name, company, phone, city, vehicleTypes]
+      )
+    ).rows[0];
+    const recentlySent = existing.verify_sent_at && Date.now() - new Date(existing.verify_sent_at).getTime() < RESEND_COOLDOWN_SECONDS * 1000;
+    if (recentlySent || existing.verify_send_count >= MAX_VERIFY_EMAILS) return { status: "sent", email };
+  } else {
+    lead = (
+      await query(
+        `INSERT INTO demo_requests (name, company, mobile, email, city, vehicle_types, source, utm, ip)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+        [name, company, phone, email, city, vehicleTypes, source, JSON.stringify(utm), ip || null]
+      )
+    ).rows[0];
+    await addEvent(lead.id, "created", `Demo form filled (${STATUS_SOURCE_LABEL[source]}).`);
+  }
+
+  const sent = await issueVerification(lead);
+  return { status: sent ? "sent" : "email_failed", email };
+};
+
+const STATUS_SOURCE_LABEL = { facebook: "Facebook", google: "Google", direct: "Direct", other: "Other" };
+
+// Always answers the same way, so the page can't be used to find who signed up.
+export const resendVerification = async (input) => {
+  const email = v.email(input.email, "Email", { required: true });
+  const lead = (
+    await query(
+      "SELECT * FROM demo_requests WHERE lower(email) = $1 AND email_verified_at IS NULL ORDER BY id DESC LIMIT 1",
+      [email]
+    )
+  ).rows[0];
+
+  if (lead) {
+    const waited = !lead.verify_sent_at || Date.now() - new Date(lead.verify_sent_at).getTime() >= RESEND_COOLDOWN_SECONDS * 1000;
+    if (waited && lead.verify_send_count < MAX_VERIFY_EMAILS) await issueVerification(lead);
+  }
+
+  return { ok: true, retryAfterSeconds: RESEND_COOLDOWN_SECONDS };
+};
+
+// Creates the lender demo for a verified lead and emails the login. Safe to
+// call twice: only one call claims the lead.
+export const createDemoForLead = async (leadId, salesUserId = null) => {
+  const claimed = (
+    await query(
+      `UPDATE demo_requests SET demo_created_at = now(), demo_error = NULL, updated_at = now()
+        WHERE id = $1 AND tenant_id IS NULL AND email_verified_at IS NOT NULL
+          AND (demo_created_at IS NULL OR demo_error IS NOT NULL)
+        RETURNING *`,
+      [leadId]
+    )
+  ).rows[0];
+  if (!claimed) return { created: false, reason: "already" };
+
+  try {
+    const taken = (await query("SELECT 1 FROM users WHERE username = $1", [claimed.email])).rows.length > 0;
+    const [local, domain] = claimed.email.split("@");
+    const username = taken ? `${local}.demo${claimed.id}@${domain}` : claimed.email;
+
+    const result = await createDemoTenant(
+      { name: claimed.company, ownerName: claimed.name, phone: claimed.mobile, email: claimed.email, username },
+      { id: null }
+    );
+    const validUntil = String(result.tenant.validUntil || "").slice(0, 10);
+
+    await query(
+      "UPDATE demo_requests SET tenant_id = $2, demo_username = $3, demo_error = NULL, updated_at = now() WHERE id = $1",
+      [claimed.id, result.tenant.id, result.admin.user.username]
+    );
+    await addEvent(claimed.id, "demo_created", `${DEMO_DAYS}-day demo login created (valid till ${validUntil}).`, salesUserId);
+
+    try {
+      await sendDemoLoginEmail(claimed, { username: result.admin.user.username, password: result.admin.temporaryPassword, validUntil });
+      await addEvent(claimed.id, "email_sent", "Demo login emailed.", salesUserId);
+    } catch (error) {
+      console.error("Demo login email failed:", error.message);
+      await addEvent(claimed.id, "email_failed", "Demo login email could not be sent. Reset the password from Super Admin and share it.", salesUserId);
+    }
+
+    return { created: true };
+  } catch (error) {
+    console.error("Demo creation failed:", error);
+    await query("UPDATE demo_requests SET demo_error = $2, updated_at = now() WHERE id = $1", [
+      claimed.id,
+      String(error.message || "Demo could not be created.").slice(0, 300),
+    ]);
+    await addEvent(claimed.id, "demo_failed", `Demo login could not be created: ${error.message}`, salesUserId);
+    return { created: false, reason: "failed" };
+  }
+};
+
+export const verifyDemoRequest = async (input) => {
+  const token = v.text(input.token, "Link", { required: true, max: 200 });
+  const hash = hashToken(token);
+
+  const verified = (
+    await query(
+      `UPDATE demo_requests SET email_verified_at = now(), updated_at = now()
+        WHERE verify_token_hash = $1 AND email_verified_at IS NULL AND verify_expires_at > now()
+        RETURNING *`,
+      [hash]
+    )
+  ).rows[0];
+
+  if (!verified) {
+    const row = (await query("SELECT * FROM demo_requests WHERE verify_token_hash = $1", [hash])).rows[0];
+    if (row?.email_verified_at) return { status: "already_verified", email: row.email };
+    if (row) throw Object.assign(new Error("This link has expired. Ask for a new one below."), { statusCode: 410, code: "LINK_EXPIRED" });
+    throw Object.assign(new Error("This link is not valid. Please use the latest email we sent you."), { statusCode: 404, code: "LINK_INVALID" });
+  }
+
+  await addEvent(verified.id, "verified", "Email verified.");
+  const demo = await createDemoForLead(verified.id);
+  return { status: "verified", email: verified.email, demoCreated: demo.created };
+};
+
+/* ---------- sales: list, summary, detail, update ---------- */
+
+const IST_TODAY = "(now() AT TIME ZONE 'Asia/Kolkata')::date";
+const IST_DATE = (column) => `(${column} AT TIME ZONE 'Asia/Kolkata')::date`;
+const IST_MONTH_START = "date_trunc('month', now() AT TIME ZONE 'Asia/Kolkata')::date";
+
+const buildFilters = (filters, me) => {
+  const where = [];
+  const params = [];
+  const add = (sql, value) => {
+    params.push(value);
+    where.push(sql.replaceAll("?", `$${params.length}`));
+  };
+
+  const search = String(filters.search || "").trim();
+  if (search) {
+    add(
+      "(demo_requests.name ILIKE ? OR demo_requests.company ILIKE ? OR demo_requests.mobile ILIKE ? OR demo_requests.email ILIKE ? OR demo_requests.city ILIKE ?)",
+      `%${search.replace(/[%_\\]/g, (c) => `\\${c}`)}%`
+    );
+  }
+  if (filters.status && STATUSES.includes(filters.status)) add("demo_requests.status = ?", filters.status);
+  if (filters.source && SOURCES.includes(filters.source)) add("demo_requests.source = ?", filters.source);
+  if (filters.verified === "yes") where.push("demo_requests.email_verified_at IS NOT NULL");
+  if (filters.verified === "no") where.push("demo_requests.email_verified_at IS NULL");
+  if (filters.assigned === "me") add("demo_requests.assigned_to = ?", me.id);
+  else if (filters.assigned === "none") where.push("demo_requests.assigned_to IS NULL");
+  else if (/^\d+$/.test(String(filters.assigned || ""))) add("demo_requests.assigned_to = ?", Number(filters.assigned));
+  if (filters.due === "today") {
+    where.push(`demo_requests.next_follow_up IS NOT NULL AND ${IST_DATE("demo_requests.next_follow_up")} <= ${IST_TODAY}`);
+    where.push("demo_requests.status NOT IN ('won', 'lost')");
+  }
+  if (filters.period === "today") where.push(`${IST_DATE("demo_requests.created_at")} = ${IST_TODAY}`);
+  if (filters.period === "week") where.push(`${IST_DATE("demo_requests.created_at")} > ${IST_TODAY} - 7`);
+  if (filters.period === "month") where.push(`${IST_DATE("demo_requests.created_at")} >= ${IST_MONTH_START}`);
+
+  return { where: where.length ? `WHERE ${where.join(" AND ")}` : "", params };
+};
+
+export const listLeads = async (filters = {}, me) => {
+  const page = Math.max(1, Number.parseInt(filters.page, 10) || 1);
+  const pageSize = Math.min(100, Math.max(1, Number.parseInt(filters.pageSize, 10) || 25));
+  const { where, params } = buildFilters(filters, me);
+
+  const total = (await query(`SELECT COUNT(*)::int AS n FROM demo_requests ${where}`, params)).rows[0].n;
+  // Follow-ups due first in the "due" view; otherwise newest first.
+  const order =
+    filters.due === "today" ? "demo_requests.next_follow_up ASC" : "demo_requests.created_at DESC, demo_requests.id DESC";
+  const rows = (
+    await query(`${LEAD_SELECT} ${where} ORDER BY ${order} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`, [
+      ...params,
+      pageSize,
+      (page - 1) * pageSize,
+    ])
+  ).rows;
+
+  return { items: rows.map(mapLead), total, page, pageSize };
+};
+
+export const getSummary = async () => {
+  const row = (
+    await query(`
+      SELECT
+        COUNT(*) FILTER (WHERE ${IST_DATE("created_at")} = ${IST_TODAY})::int AS new_today,
+        COUNT(*) FILTER (WHERE ${IST_DATE("created_at")} = ${IST_TODAY} - 1)::int AS new_yesterday,
+        COUNT(*) FILTER (WHERE ${IST_DATE("created_at")} >= ${IST_MONTH_START})::int AS signups_month,
+        COUNT(*) FILTER (WHERE email_verified_at IS NOT NULL AND ${IST_DATE("created_at")} >= ${IST_MONTH_START})::int AS verified_month,
+        COUNT(*) FILTER (WHERE status IN ('demo_given', 'follow_up', 'won') AND ${IST_DATE("created_at")} >= ${IST_MONTH_START})::int AS demo_month,
+        COUNT(*) FILTER (WHERE status = 'won' AND ${IST_DATE("created_at")} >= ${IST_MONTH_START})::int AS won_month,
+        COUNT(*) FILTER (WHERE next_follow_up IS NOT NULL AND ${IST_DATE("next_follow_up")} <= ${IST_TODAY} AND status NOT IN ('won', 'lost'))::int AS follow_ups_due,
+        COUNT(*) FILTER (WHERE status = 'new' AND email_verified_at IS NOT NULL)::int AS new_open
+      FROM demo_requests`)
+  ).rows[0];
+
+  return {
+    newToday: row.new_today,
+    newYesterday: row.new_yesterday,
+    signupsMonth: row.signups_month,
+    verifiedMonth: row.verified_month,
+    demoGivenMonth: row.demo_month,
+    wonMonth: row.won_month,
+    followUpsDue: row.follow_ups_due,
+    newOpen: row.new_open,
+  };
+};
+
+const getLeadRow = async (id) => {
+  const row = (await query(`${LEAD_SELECT} WHERE demo_requests.id = $1`, [id])).rows[0];
+  if (!row) throw v.notFound("Lead not found.");
+  return row;
+};
+
+export const getLead = async (id) => {
+  const lead = mapLead(await getLeadRow(id));
+  const events = (
+    await query(
+      `SELECT demo_request_events.*, sales_users.name AS by_name
+         FROM demo_request_events
+         LEFT JOIN sales_users ON sales_users.id = demo_request_events.sales_user_id
+        WHERE demo_request_id = $1
+        ORDER BY demo_request_events.created_at DESC, demo_request_events.id DESC`,
+      [id]
+    )
+  ).rows.map((row) => ({
+    id: row.id,
+    kind: row.kind,
+    body: row.body,
+    by: row.sales_user_id ? { id: row.sales_user_id, name: row.by_name } : null,
+    createdAt: iso(row.created_at),
+  }));
+  return { ...lead, events };
+};
+
+const followUpDate = (value) => {
+  if (value === null || value === "") return null;
+  const text = v.text(value, "Next follow-up", { max: 40 });
+  const time = Date.parse(text);
+  if (Number.isNaN(time)) throw v.badRequest("Next follow-up must be a date and time.");
+  return new Date(time).toISOString();
+};
+
+const fmtIst = (isoText) =>
+  new Date(isoText).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "numeric", minute: "2-digit" });
+
+export const updateLead = async (id, input, me) => {
+  const before = await getLeadRow(id);
+  const sets = [];
+  const params = [id];
+  const events = [];
+
+  if (input.status !== undefined) {
+    const status = v.oneOf(input.status, "Status", STATUSES);
+    if (status !== before.status) {
+      params.push(status);
+      sets.push(`status = $${params.length}`);
+      events.push(["status", `Status: ${STATUS_LABELS[before.status]} → ${STATUS_LABELS[status]}`]);
+    }
+  }
+
+  if (input.assignedTo !== undefined) {
+    let assignee = null;
+    if (input.assignedTo !== null && input.assignedTo !== "") {
+      const assignedId = v.id(input.assignedTo, "Assigned to");
+      assignee = (await query("SELECT * FROM sales_users WHERE id = $1 AND is_active", [assignedId])).rows[0];
+      if (!assignee) throw v.badRequest("That salesperson is not active.");
+    }
+    if ((assignee?.id ?? null) !== (before.assigned_to ?? null)) {
+      params.push(assignee?.id ?? null);
+      sets.push(`assigned_to = $${params.length}`);
+      events.push(["assigned", assignee ? `Assigned to ${assignee.name}` : "Unassigned"]);
+    }
+  }
+
+  if (input.nextFollowUp !== undefined) {
+    const next = followUpDate(input.nextFollowUp);
+    const prev = before.next_follow_up ? new Date(before.next_follow_up).toISOString() : null;
+    if (next !== prev) {
+      params.push(next);
+      sets.push(`next_follow_up = $${params.length}`);
+      events.push(["follow_up", next ? `Next follow-up: ${fmtIst(next)}` : "Follow-up cleared"]);
+    }
+  }
+
+  const note = v.text(input.note, "Note", { max: 2000 });
+
+  if (sets.length) {
+    await query(`UPDATE demo_requests SET ${sets.join(", ")}, updated_at = now() WHERE id = $1`, params);
+  }
+  for (const [kind, body] of events) await addEvent(id, kind, body, me.id);
+  if (note) {
+    await addEvent(id, "note", note, me.id);
+    await query("UPDATE demo_requests SET updated_at = now() WHERE id = $1", [id]);
+  }
+
+  return getLead(id);
+};
+
+export const retryDemo = async (id, me) => {
+  const row = await getLeadRow(id);
+  if (!row.email_verified_at) throw v.badRequest("The client has not verified their email yet.");
+  if (row.tenant_id) throw v.conflict("This lead already has a demo login.");
+  await createDemoForLead(id, me.id);
+  return getLead(id);
+};
+
+export const resendForLead = async (id, me) => {
+  const row = await getLeadRow(id);
+  if (row.email_verified_at) throw v.badRequest("This email is already verified.");
+  const sent = await issueVerification(row);
+  await addEvent(id, sent ? "email_sent" : "email_failed", sent ? "Verification email sent again." : "Verification email could not be sent.", me.id);
+  return getLead(id);
+};
+
+/* ---------- export ---------- */
+
+const csvCell = (value) => {
+  let text = value === null || value === undefined ? "" : String(value);
+  // Stop spreadsheet formulas in cells that came from the public form.
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
+export const exportLeadsCsv = async (filters, me) => {
+  const { where, params } = buildFilters(filters, me);
+  const rows = (await query(`${LEAD_SELECT} ${where} ORDER BY demo_requests.created_at DESC LIMIT 10000`, params)).rows.map(mapLead);
+  const header = ["Lead", "Date", "Name", "Company", "Mobile", "Email", "City", "Vehicles", "Source", "Campaign", "Email verified", "Demo login", "Demo valid till", "Status", "Assigned to", "Next follow-up"];
+  const lines = rows.map((l) =>
+    [
+      l.code,
+      fmtIst(l.createdAt),
+      l.name,
+      l.company,
+      l.mobile,
+      l.email,
+      l.city,
+      l.vehicleTypes.join(" / "),
+      STATUS_SOURCE_LABEL[l.source] || l.source,
+      l.utm.utm_campaign || "",
+      l.emailVerified ? "Yes" : "No",
+      l.demo.username || "",
+      l.demo.validUntil || "",
+      STATUS_LABELS[l.status],
+      l.assignedTo?.name || "",
+      l.nextFollowUp ? fmtIst(l.nextFollowUp) : "",
+    ]
+      .map(csvCell)
+      .join(",")
+  );
+  // BOM so Excel opens the file as UTF-8.
+  return `﻿${[header.join(","), ...lines].join("\r\n")}\r\n`;
+};
+
+/* ---------- the sales team ---------- */
+
+export const listTeam = async () =>
+  (await query("SELECT * FROM sales_users ORDER BY is_active DESC, name ASC")).rows.map(toPublicSalesUser);
+
+export const createSalesUser = async (input) => {
+  const name = v.text(input.name, "Name", { required: true, max: 120 });
+  const email = v.email(input.email, "Email", { required: true });
+  const role = input.role ? v.oneOf(input.role, "Role", ["manager", "sales"]) : "sales";
+  const password = temporaryPassword();
+  const { salt, hash } = passwordRecord(password);
+
+  const row = (
+    await query(
+      `INSERT INTO sales_users (name, email, password_hash, password_salt, role)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (email) DO NOTHING RETURNING *`,
+      [name, email, hash, salt, role]
+    )
+  ).rows[0];
+  if (!row) throw v.conflict("A salesperson with this email already exists.");
+
+  return { user: toPublicSalesUser(row), temporaryPassword: password };
+};
+
+export const updateSalesUser = async (id, input, me) => {
+  const row = (await query("SELECT * FROM sales_users WHERE id = $1", [id])).rows[0];
+  if (!row) throw v.notFound("Salesperson not found.");
+
+  const changes = {};
+  if (input.name !== undefined) changes.name = v.text(input.name, "Name", { required: true, max: 120 });
+  if (input.role !== undefined) changes.role = v.oneOf(input.role, "Role", ["manager", "sales"]);
+  if (input.isActive !== undefined) changes.is_active = input.isActive === true;
+  if (id === me.id && (changes.is_active === false || changes.role === "sales")) {
+    throw v.badRequest("You can't remove your own manager access.");
+  }
+  const columns = Object.keys(changes);
+  if (!columns.length) throw v.badRequest("Nothing to update.");
+
+  const updated = (
+    await query(
+      `UPDATE sales_users SET ${columns.map((c, i) => `${c} = $${i + 2}`).join(", ")} WHERE id = $1 RETURNING *`,
+      [id, ...columns.map((c) => changes[c])]
+    )
+  ).rows[0];
+  if (changes.is_active === false) await query("DELETE FROM sales_sessions WHERE sales_user_id = $1", [id]);
+  return toPublicSalesUser(updated);
+};
+
+export const resetSalesPassword = async (id) => {
+  const row = (await query("SELECT * FROM sales_users WHERE id = $1", [id])).rows[0];
+  if (!row) throw v.notFound("Salesperson not found.");
+  const password = temporaryPassword();
+  const { salt, hash } = passwordRecord(password);
+  await query("UPDATE sales_users SET password_hash = $2, password_salt = $3 WHERE id = $1", [id, hash, salt]);
+  await query("DELETE FROM sales_sessions WHERE sales_user_id = $1", [id]);
+  return { user: toPublicSalesUser(row), temporaryPassword: password };
+};

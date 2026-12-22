@@ -17,6 +17,7 @@ import { guarantorReferralsRouter } from "./routes/guarantorReferrals.js";
 import { settingsRouter } from "./routes/settings.js";
 import { dashboardLanguageRouter } from "./routes/dashboardLanguage.js";
 import { superadminRouter } from "./superadmin/routes.js";
+import { publicDemoRouter, salesRouter } from "./leads/routes.js";
 import {
   categoriesRouter,
   expensesRouter,
@@ -54,6 +55,11 @@ export const createApp = () => {
   });
 
   app.use("/api/auth", authRouter);
+
+  // The public "Book a free demo" page and the YazhSey sales team dashboard.
+  // Neither is lender data, so no tenant; sales has its own sign-in.
+  app.use("/api/public/demo", publicDemoRouter);
+  app.use("/api/sales", salesRouter);
 
   // Everything below needs a valid session and an active lender (tenant);
   // loadTenant also scopes every query in the request to that lender.

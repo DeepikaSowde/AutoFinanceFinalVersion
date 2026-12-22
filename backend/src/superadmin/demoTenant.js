@@ -49,7 +49,8 @@ const seedSampleData = async (collector) => {
   await createInvestor({
     name: "Demo Investor",
     mobileNumber: "9000000100",
-    investment: { initialAmount: 1500000, investmentDate: addDays(today, -120), investmentMode: "Bank Transfer" },
+    // A Bank Transfer needs its transaction ID (UTR) since payment references.
+    investment: { initialAmount: 1500000, investmentDate: addDays(today, -120), investmentMode: "Bank Transfer", referenceNumber: "DEMOUTR000001" },
     remarks: "Sample data",
   });
 
@@ -160,7 +161,9 @@ export const createDemoTenant = async (input, actor) => {
   const demoName = /\bdemo\b/i.test(name) ? name : `${name} (Demo)`;
 
   const tenant = await createTenant({ name: demoName, ownerName, phone, email, product, planId: plan.id, validUntil }, actor);
-  const admin = await createTenantAdmin(tenant.id, { name: ownerName || name, email }, actor);
+  // username: optional (the public demo page passes one when the email is
+  // already someone's username); defaults to the email.
+  const admin = await createTenantAdmin(tenant.id, { name: ownerName || name, email, username: input.username }, actor);
 
   let sampleData = { created: false };
   if (withSampleData) {

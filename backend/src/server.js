@@ -6,6 +6,7 @@ import { createApp } from "./app.js";
 import { initialiseSchema, pool } from "./db/connection.js";
 import { runMigrations } from "./db/migrate.js";
 import { seedSuperAdmin } from "../scripts/seedSuperAdmin.js";
+import { seedSalesManager } from "./leads/salesAuth.js";
 import { seedUsers } from "./services/auth.js";
 import { rebuildMissingForeclosures } from "./services/vehicleRepository.js";
 
@@ -24,6 +25,8 @@ const start = async () => {
   await seedUsers();
   // Creates the first super admin when SUPERADMIN_EMAIL/PASSWORD are set.
   await seedSuperAdmin();
+  // Creates the first sales manager when SALES_ADMIN_EMAIL/PASSWORD are set.
+  await seedSalesManager().catch((error) => console.error("Could not create the sales manager:", error.message));
 
   createApp().listen(port, () => {
     console.log(`Auto Finance API listening on http://localhost:${port}`);
