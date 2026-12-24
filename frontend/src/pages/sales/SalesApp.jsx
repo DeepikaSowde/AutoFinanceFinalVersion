@@ -18,7 +18,35 @@ import {
   updateLead,
   updateSalesUser,
 } from '../../services/demoApi'
-import { Brand } from '../demo/DemoLanding'
+import Icon from '../demo/icons'
+
+// A tiny chart of the last (or next) 7 days. kind: area | bars | line
+function Spark({ data = [], kind = 'area', color = '#2fbf71', title }) {
+  const w = 92
+  const h = 40
+  const max = Math.max(1, ...data)
+  const step = data.length > 1 ? w / (data.length - 1) : w
+  const y = (n) => h - 4 - (n / max) * (h - 10)
+  if (kind === 'bars') {
+    const bw = w / data.length
+    return (
+      <svg className="np-spark" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title}>
+        <title>{title}</title>
+        {data.map((n, i) => (
+          <rect key={i} x={i * bw + bw * 0.18} y={y(n)} width={bw * 0.64} height={Math.max(2, h - 4 - y(n))} rx="2" fill={color} opacity={0.35 + (0.65 * (i + 1)) / data.length} />
+        ))}
+      </svg>
+    )
+  }
+  const pts = data.map((n, i) => `${(i * step).toFixed(1)},${y(n).toFixed(1)}`).join(' ')
+  return (
+    <svg className="np-spark" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title}>
+      <title>{title}</title>
+      {kind === 'area' && <polygon points={`0,${h} ${pts} ${w},${h}`} fill={color} opacity="0.22" />}
+      <polyline points={pts} fill="none" stroke={color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
 
 export const STATUSES = [
   ['new', 'New'],
@@ -338,43 +366,66 @@ function LeadsPage({ mode, team, reloadCounts }) {
           <h1>{mode === 'due' ? 'Follow-ups due' : 'Demo Leads'}</h1>
           <p>{mode === 'due' ? 'Due today or overdue, earliest first' : 'Leads from Facebook, Google & direct visits'}</p>
         </div>
-        <button type="button" className="np-btn o sm" onClick={() => downloadLeadsCsv({ ...filters, ...(mode === 'due' ? { due: 'today' } : {}) }).catch((e) => setError(e.message))}>
-          ⬇ Export Excel
+        <button type="button" className="np-glassbtn" onClick={() => downloadLeadsCsv({ ...filters, ...(mode === 'due' ? { due: 'today' } : {}) }).catch((e) => setError(e.message))}>
+          <Icon name="download" size={18} /> Export Excel
         </button>
       </div>
 
       {summary && mode !== 'due' && (
         <div className="np-cards">
           <div className="np-c">
-            <small>New today</small>
-            <b>{summary.newToday}</b>
-            <em>{summary.newYesterday} yesterday</em>
+            <span className="ci mint"><Icon name="userPlus" size={22} /></span>
+            <div className="cv">
+              <small>New today</small>
+              <b>{summary.newToday}</b>
+              <em>↑ {summary.newYesterday} yesterday</em>
+            </div>
+            <Spark data={summary.trends?.newLeads} kind="area" color="#2fbf71" title="New leads, last 7 days" />
           </div>
           <div className="np-c">
-            <small>Verified (this month)</small>
-            <b>{summary.verifiedMonth}</b>
-            <em>of {summary.signupsMonth} sign-ups</em>
+            <span className="ci mint"><Icon name="check" size={22} stroke={2.6} /></span>
+            <div className="cv">
+              <small>Verified (this month)</small>
+              <b>{summary.verifiedMonth}</b>
+              <em>↑ {summary.signupsMonth} sign-ups</em>
+            </div>
+            <Spark data={summary.trends?.verified} kind="bars" color="#2fbf71" title="Verified, last 7 days" />
           </div>
           <div className="np-c">
-            <small>Demo given (this month)</small>
-            <b>{summary.demoGivenMonth}</b>
-            <em>{pct(summary.demoGivenMonth, summary.verifiedMonth)} of verified</em>
+            <span className="ci orange"><Icon name="gift" size={22} /></span>
+            <div className="cv">
+              <small>Demo given (this month)</small>
+              <b>{summary.demoGivenMonth}</b>
+              <em>↑ {pct(summary.demoGivenMonth, summary.verifiedMonth)} of verified</em>
+            </div>
+            <Spark data={summary.trends?.demoGiven} kind="line" color="#f59e0b" title="Demos given, last 7 days" />
           </div>
           <div className="np-c">
-            <small>Follow-ups due</small>
-            <b style={{ color: summary.followUpsDue ? 'var(--or)' : undefined }}>{summary.followUpsDue}</b>
-            <em style={{ color: summary.followUpsDue ? 'var(--or)' : undefined }}>today or overdue</em>
+            <span className="ci dark"><Icon name="refresh" size={22} /></span>
+            <div className="cv">
+              <small>Follow-ups due</small>
+              <b>{summary.followUpsDue}</b>
+              <em className={summary.followUpsDue ? 'due' : ''}>Today or overdue</em>
+            </div>
+            <Spark data={summary.trends?.followUps} kind="bars" color="#f59e0b" title="Follow-ups, next 7 days" />
           </div>
           <div className="np-c">
-            <small>Won (this month)</small>
-            <b style={{ color: '#15803d' }}>{summary.wonMonth}</b>
-            <em>{pct(summary.wonMonth, summary.verifiedMonth)} conversion</em>
+            <span className="ci dark"><Icon name="trophy" size={22} /></span>
+            <div className="cv">
+              <small>Won (this month)</small>
+              <b>{summary.wonMonth}</b>
+              <em>{pct(summary.wonMonth, summary.verifiedMonth)} conversion</em>
+            </div>
+            <Spark data={summary.trends?.won} kind="line" color="#15803d" title="Won, last 7 days" />
           </div>
         </div>
       )}
 
       <div className="np-filters">
-        <input className="np-input grow" placeholder="🔍 Search name, company, mobile, email, city…" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <label className="np-search grow">
+          <Icon name="search" size={18} />
+          <input placeholder="Search name, company, mobile, email, city…" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </label>
         <select className="np-input" value={filters.status} onChange={setFilter('status')} aria-label="Status">
           <option value="">Status: All</option>
           {STATUSES.map(([key, label]) => (
@@ -419,6 +470,10 @@ function LeadsPage({ mode, team, reloadCounts }) {
       {error && <div className="np-alert">{error}</div>}
 
       <div className="np-tbl">
+        <div className="np-tbl-head">
+          <h3><Icon name="users" size={22} />{mode === 'due' ? 'Follow-ups' : 'Leads'}</h3>
+          <span className="np-count"><Icon name="users" size={15} />{data.total} lead{data.total === 1 ? '' : 's'}</span>
+        </div>
         <table>
           <thead>
             <tr>
@@ -438,23 +493,28 @@ function LeadsPage({ mode, team, reloadCounts }) {
               return (
                 <tr key={lead.id} onClick={() => open(lead.id)}>
                   <td>
-                    <div className="n">{lead.name}</div>
-                    <div className="s">{lead.company}</div>
+                    <div className="np-who">
+                      <span className="np-av lg">{(lead.name || '?').trim().charAt(0).toUpperCase()}</span>
+                      <div>
+                        <div className="n">{lead.name}</div>
+                        <div className="s">{lead.company}</div>
+                      </div>
+                    </div>
                   </td>
                   <td>
-                    {lead.mobile.replace(/(\d{5})(\d{5})/, '$1 $2')}
-                    <div className="s">{lead.city}</div>
+                    <div className="np-ico-line"><Icon name="phone" size={14} />{lead.mobile.replace(/(\d{5})(\d{5})/, '$1 $2')}</div>
+                    <div className="np-ico-line s"><Icon name="pin" size={14} />{lead.city}</div>
                   </td>
                   <td>
                     <span className={`np-src src-${lead.source}`}>{SOURCE_LABEL[lead.source]}</span>
                   </td>
                   <td>
-                    {fmtDate(lead.createdAt)}
-                    <div className="s">{fmtTime(lead.createdAt)}</div>
+                    <div className="np-ico-line"><Icon name="calendar" size={14} />{fmtDate(lead.createdAt)}</div>
+                    <div className="s np-indent">{fmtTime(lead.createdAt)}</div>
                   </td>
                   <td>
                     {lead.emailVerified ? (
-                      <span className={`np-st st-${lead.status}`}>{STATUS_LABEL[lead.status]}</span>
+                      <span className={`np-st dot st-${lead.status}`}>{STATUS_LABEL[lead.status]}</span>
                     ) : (
                       <span className="np-st st-pend">Email not verified</span>
                     )}
@@ -469,7 +529,7 @@ function LeadsPage({ mode, team, reloadCounts }) {
                       <span className="s">—</span>
                     )}
                   </td>
-                  <td className={due.due ? 'np-due' : ''}>{due.text}</td>
+                  <td>{due.due ? <span className="np-duepill">{due.text}</span> : due.text}</td>
                   <td onClick={(e) => e.stopPropagation()}>
                     <div className="np-acts">
                       <a className="np-ic" href={phoneHref(lead.mobile)} title="Call">
@@ -478,6 +538,9 @@ function LeadsPage({ mode, team, reloadCounts }) {
                       <a className="np-ic" href={waHref(lead)} target="_blank" rel="noreferrer" title="WhatsApp">
                         <WaIcon />
                       </a>
+                      <button type="button" className="np-more" title="Open details" aria-label="Open details" onClick={() => open(lead.id)}>
+                        <Icon name="dots" size={20} stroke={3} />
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -486,23 +549,24 @@ function LeadsPage({ mode, team, reloadCounts }) {
           </tbody>
         </table>
         {!loading && !data.items.length && <div className="np-empty">{mode === 'due' ? 'No follow-ups due. 🎉' : 'No leads match these filters.'}</div>}
-      </div>
 
-      <div className="np-pager">
-        <span>
-          {data.total} lead{data.total === 1 ? '' : 's'}
-        </span>
-        {pages > 1 && (
-          <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <button type="button" className="np-btn o sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              ‹ Previous
+        <div className="np-pager">
+          <span className="np-count">
+            <Icon name="list" size={15} />
+            {data.total
+              ? `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, data.total)} of ${data.total} lead${data.total === 1 ? '' : 's'}`
+              : 'No leads'}
+          </span>
+          <span className="np-pgbtns">
+            {pages > 1 && <small>Page {page} of {pages}</small>}
+            <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page">
+              <Icon name="left" size={18} stroke={2.4} />
             </button>
-            Page {page} of {pages}
-            <button type="button" className="np-btn o sm" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>
-              Next ›
+            <button type="button" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} aria-label="Next page">
+              <Icon name="right" size={18} stroke={2.4} />
             </button>
           </span>
-        )}
+        </div>
       </div>
 
       {openId && <LeadDrawer key={openId} id={openId} team={team} onClose={close} onSaved={onSaved} />}
@@ -669,24 +733,30 @@ export default function SalesApp() {
   return (
     <div className="np np-app">
       <aside className="np-side">
-        <Brand suffix="Sales" />
+        <div className="np-sbrand">
+          <img src="/nidhipay-logo.png" alt="" />
+          <div>
+            NidhiPay
+            <span>Sales</span>
+          </div>
+        </div>
         <nav className="np-nav">
           <NavLink to="/sales" end className={({ isActive }) => (isActive ? 'on' : '')}>
-            📋 Leads
+            <Icon name="bars" size={19} stroke={2.6} /> Leads
           </NavLink>
           <NavLink to="/sales/follow-ups" className={({ isActive }) => (isActive ? 'on' : '')}>
-            📅 Follow-ups {dueCount > 0 && <b>{dueCount}</b>}
+            <Icon name="calendar" size={19} /> Follow-ups {dueCount > 0 && <b>{dueCount}</b>}
           </NavLink>
           <NavLink to="/sales/team" className={({ isActive }) => (isActive ? 'on' : '')}>
-            👥 Sales team
+            <Icon name="users" size={19} /> Sales team
           </NavLink>
         </nav>
         <div className="np-me">
-          <span className="np-av">{initials(me.name)}</span>
+          <span className="np-av">{(me.name || '?').trim().charAt(0).toUpperCase()}</span>
           <div>
             {me.name}
             <button type="button" onClick={signOut}>
-              Sign out
+              Sign out <Icon name="logout" size={14} />
             </button>
           </div>
         </div>

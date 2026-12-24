@@ -407,7 +407,34 @@ export const getSummary = async () => {
       FROM demo_requests`)
   ).rows[0];
 
+  // One number per IST day, oldest first. `extra` narrows the rows (it may use $1).
+  const daily = async ({ table, column, from, to, extra = "", params = [] }) =>
+    (
+      await query(
+        `SELECT (SELECT COUNT(*)::int FROM ${table} WHERE ${IST_DATE(column)} = d::date ${extra}) AS n
+           FROM generate_series(${from}, ${to}, interval '1 day') AS d ORDER BY d`,
+        params
+      )
+    ).rows.map((r) => r.n);
+  const LAST_7 = { from: `${IST_TODAY} - 6`, to: IST_TODAY };
+  const statusChange = (status) => ({
+    table: "demo_request_events",
+    column: "created_at",
+    ...LAST_7,
+    extra: "AND kind = 'status' AND body LIKE $1",
+    params: [`%→ ${STATUS_LABELS[status]}`],
+  });
+  const [newDays, verifiedDays, demoDays, wonDays, followUpDays] = await Promise.all([
+    daily({ table: "demo_requests", column: "created_at", ...LAST_7 }),
+    daily({ table: "demo_requests", column: "email_verified_at", ...LAST_7 }),
+    daily(statusChange("demo_given")),
+    daily(statusChange("won")),
+    // Follow-ups look ahead: today and the next 6 days.
+    daily({ table: "demo_requests", column: "next_follow_up", from: IST_TODAY, to: `${IST_TODAY} + 6`, extra: "AND status NOT IN ('won', 'lost')" }),
+  ]);
+
   return {
+    trends: { newLeads: newDays, verified: verifiedDays, demoGiven: demoDays, won: wonDays, followUps: followUpDays },
     newToday: row.new_today,
     newYesterday: row.new_yesterday,
     signupsMonth: row.signups_month,
