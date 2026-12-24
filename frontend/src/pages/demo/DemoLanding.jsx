@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import './demo.css'
 import { resendDemoEmail, submitDemoRequest } from '../../services/demoApi'
 import { readAdSource, startAdTracking, trackLead } from '../../utils/adTracking'
+import Icon from './icons'
 
 const VEHICLES = [
   ['two_wheeler', 'Two wheeler'],
@@ -11,8 +12,8 @@ const VEHICLES = [
 ]
 const RESEND_SECONDS = 60
 
-export const Brand = ({ suffix }) => (
-  <span className="np-brand">
+export const Brand = ({ suffix, big }) => (
+  <span className={`np-brand${big ? ' big' : ''}`}>
     <img src="/nidhipay-logo.png" alt="" />
     <span>
       Nidhi<b>Pay</b>
@@ -158,79 +159,99 @@ export default function DemoLanding() {
     )
   }
 
-  const field = (key, label, props = {}) => (
-    <>
-      <label className="np-label" htmlFor={`np-${key}`}>
+
+  const field = (key, label, icon, props = {}) => (
+    <div className="np-f">
+      <label className="np-flabel" htmlFor={`np-${key}`}>
+        <Icon name={icon} size={17} />
         {label} *
       </label>
-      <input id={`np-${key}`} className={`np-input${errors[key] ? ' bad' : ''}`} value={form[key]} onChange={set(key)} {...props} />
+      <div className={`np-iwrap${errors[key] ? ' bad' : ''}`}>
+        <Icon name={icon} size={17} />
+        <input id={`np-${key}`} value={form[key]} onChange={set(key)} {...props} />
+      </div>
       {errors[key] && <div className="np-err">{errors[key]}</div>}
-    </>
+    </div>
   )
 
   return (
-    <div className="np np-land">
-      <section className="np-hero">
-        <Brand />
+    <div className="np np-l2">
+      <div className="np-l2-wave a" />
+      <div className="np-l2-wave b" />
+
+      <section className="np-l2-hero">
+        <Brand big />
         <h1>
-          Run your vehicle finance business <span>from one app.</span>
+          Run your vehicle finance business <span className="hl">from one app.</span>
         </h1>
         <p>Loans, EMIs, collections, penalties and accounts — on web and mobile, in Tamil &amp; English. Try it free for 30 days.</p>
-        <div className="np-ta">உங்கள் நிதி நிறுவனம் — இனி தமிழிலும்.</div>
-        <div className="np-ticks">
-          <div><em>✓</em>Auto EMI schedule, penalties &amp; balances</div>
-          <div><em>✓</em>Android app for collectors with Call &amp; WhatsApp</div>
-          <div><em>✓</em>Ledger, dashboards &amp; investor accounts</div>
-          <div><em>✓</em>Full Tamil &amp; English</div>
+        <div className="np-l2-feats">
+          <div><i><Icon name="calendar" size={21} /></i>Auto EMI schedule, penalties &amp; balances</div>
+          <div><i><Icon name="phone" size={21} /></i>Android app for collectors with Call &amp; WhatsApp</div>
+          <div><i><Icon name="chart" size={21} /></i>Ledger, dashboards &amp; investor accounts</div>
+          <div><i><Icon name="globe" size={21} /></i>Full Tamil &amp; English</div>
         </div>
-        <div className="np-trust">
-          <span>🔒 Secure cloud</span>
-          <span>📱 Web + Android</span>
-          <span>Made in Tamil Nadu</span>
+        <div className="np-l2-trust">
+          <span><Icon name="shield" size={19} />Secure cloud</span>
+          <span><Icon name="android" size={19} />Web + Android</span>
+          <span><Icon name="pin" size={19} />Made in Tamil Nadu</span>
         </div>
+        <img className="np-l2-bikes" src="/demo/bikes.webp" alt="" />
       </section>
 
-      <section className="np-formside">
-        <form className="np-form" onSubmit={submit} noValidate>
-          <h2>Book your free demo</h2>
-          <div className="sub">30-day free trial · No card needed · Our team will call you</div>
-
-          {field('name', 'Your name', { autoComplete: 'name', maxLength: 120 })}
-          {field('company', 'Finance company name', { autoComplete: 'organization', maxLength: 180 })}
-          <div className="np-row2">
-            <div>{field('mobile', 'Mobile number', { type: 'tel', inputMode: 'tel', autoComplete: 'tel', placeholder: '98765 43210', maxLength: 16 })}</div>
-            <div>{field('city', 'City', { autoComplete: 'address-level2', maxLength: 80 })}</div>
-          </div>
-          {field('email', 'Email', { type: 'email', inputMode: 'email', autoComplete: 'email', maxLength: 254 })}
-          {!errors.email && <div className="np-hint">We&apos;ll send a link to this email to start your demo.</div>}
-
-          <span className="np-label">Vehicles you finance</span>
-          <div className="np-chips">
-            {VEHICLES.map(([key, label]) => (
-              <button type="button" key={key} className={`np-chip${form.vehicleTypes.includes(key) ? ' on' : ''}`} onClick={() => toggleVehicle(key)} aria-pressed={form.vehicleTypes.includes(key)}>
-                {label}
-              </button>
-            ))}
+      <section className="np-l2-side">
+        <form className="np-l2-card" onSubmit={submit} noValidate>
+          <div className="np-l2-head">
+            <Icon name="rocket" size={42} stroke={2} />
+            <div>
+              <h2>
+                Book your <span>free demo</span>
+              </h2>
+              <div>Get started with NidhiPay today</div>
+            </div>
           </div>
 
-          {/* Hidden from people; bots that fill it are ignored. */}
-          <div className="np-hp" aria-hidden="true">
-            <input tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} />
-          </div>
+          <div className="np-l2-body">
+            {field('name', 'Your name', 'user', { autoComplete: 'name', maxLength: 120, placeholder: 'Enter your name' })}
+            {field('company', 'Finance company name', 'bank', { autoComplete: 'organization', maxLength: 180, placeholder: 'Enter finance company name' })}
+            <div className="np-row2">
+              {field('mobile', 'Mobile number', 'phone', { type: 'tel', inputMode: 'tel', autoComplete: 'tel', placeholder: 'Enter mobile number', maxLength: 16 })}
+              {field('city', 'City', 'pin', { autoComplete: 'address-level2', maxLength: 80, placeholder: 'Enter city' })}
+            </div>
+            {field('email', 'Email', 'mail', { type: 'email', inputMode: 'email', autoComplete: 'email', maxLength: 254, placeholder: 'Enter your email' })}
+            {!errors.email && <div className="np-hint">We&apos;ll send a link to this email to start your demo.</div>}
 
-          <label className="np-check">
-            <input type="checkbox" checked={form.consent} onChange={set('consent')} />
-            <span>I agree to be contacted by YazhSey Technologies about NidhiPay by phone, WhatsApp and email.</span>
-          </label>
-          {errors.consent && <div className="np-err">{errors.consent}</div>}
+            <div className="np-l2-veh">
+              <div className="np-flabel"><Icon name="car" size={19} />Vehicles you finance</div>
+              <div className="np-l2-chips">
+                {VEHICLES.map(([key, label]) => {
+                  const on = form.vehicleTypes.includes(key)
+                  return (
+                    <button type="button" key={key} className={on ? 'on' : ''} onClick={() => toggleVehicle(key)} aria-pressed={on}>
+                      {label}
+                      {on && ' ✓'}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
 
-          {serverError && <div className="np-alert">{serverError}</div>}
+            {/* Hidden from people; bots that fill it are ignored. */}
+            <div className="np-hp" aria-hidden="true">
+              <input tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} />
+            </div>
 
-          <button className="np-btn block" style={{ marginTop: 18 }} disabled={busy}>
-            {busy ? 'Sending…' : 'Get my free demo →'}
-          </button>
-          <div className="np-hint" style={{ textAlign: 'center', marginTop: 10 }}>
-            Available in தமிழ் · English
+            <label className="np-check">
+              <input type="checkbox" checked={form.consent} onChange={set('consent')} />
+              <span>I agree to be contacted by YazhSey Technologies about NidhiPay by phone, WhatsApp and email.</span>
+            </label>
+            {errors.consent && <div className="np-err">{errors.consent}</div>}
+
+            {serverError && <div className="np-alert">{serverError}</div>}
+
+            <button className="np-l2-go" disabled={busy}>
+              {busy ? 'Sending…' : 'Get my free demo →'}
+            </button>
           </div>
         </form>
       </section>

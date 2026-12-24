@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import '../demo/demo.css'
 import { getSalesToken, salesLogin } from '../../services/demoApi'
-import { Brand } from '../demo/DemoLanding'
+import Icon from '../demo/icons'
 
 export default function SalesLogin() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -32,18 +33,40 @@ export default function SalesLogin() {
   }
 
   return (
-    <div className="np np-login">
-      <form className="box" onSubmit={submit}>
-        <Brand suffix="Sales" />
-        <div style={{ fontSize: 20, fontWeight: 700, marginTop: 20 }}>Sign in</div>
-        <div style={{ fontSize: 13, color: 'var(--mut)' }}>Demo leads for the YazhSey sales team</div>
-        <label className="np-label" htmlFor="s-email">Email</label>
-        <input id="s-email" className="np-input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <label className="np-label" htmlFor="s-pw">Password</label>
-        <input id="s-pw" className="np-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+    <div className="np np-neo">
+      <span className="blob a" />
+      <span className="blob b" />
+      <span className="blob c" />
+      <span className="blob d" />
+      <div className="dots" aria-hidden="true">
+        {Array.from({ length: 16 }, (_, i) => <i key={i} />)}
+      </div>
+
+      <form className="np-neo-card" onSubmit={submit}>
+        <img className="logo" src="/nidhipay-logo.png" alt="" />
+        <div className="name">
+          NidhiPay<span>Sales</span>
+        </div>
+        <h1>Sign in</h1>
+        <div className="rule">Demo leads for the YazhSey sales team</div>
+
+        <label className="np-neo-in">
+          <Icon name="mail" size={22} />
+          <input type="email" autoComplete="username" placeholder="Email ID" aria-label="Email ID" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </label>
+        <label className="np-neo-in">
+          <Icon name="lock" size={22} />
+          <input type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Password" aria-label="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <button type="button" className="eye" onClick={() => setShowPassword((s) => !s)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
+            <Icon name={showPassword ? 'eye' : 'eyeOff'} size={22} />
+          </button>
+        </label>
+
         {error && <div className="np-alert">{error}</div>}
-        <button className="np-btn block" style={{ marginTop: 18 }} disabled={busy}>
-          {busy ? 'Signing in…' : 'Sign in'}
+
+        <button className="np-neo-go" disabled={busy}>
+          {busy ? 'Signing in…' : 'Sign In'}
+          {!busy && <i><Icon name="arrow" size={20} stroke={2.4} /></i>}
         </button>
       </form>
     </div>
