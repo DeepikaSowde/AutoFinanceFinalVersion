@@ -339,6 +339,11 @@ const IST_TODAY = "(now() AT TIME ZONE 'Asia/Kolkata')::date";
 const IST_DATE = (column) => `(${column} AT TIME ZONE 'Asia/Kolkata')::date`;
 const IST_MONTH_START = "date_trunc('month', now() AT TIME ZONE 'Asia/Kolkata')::date";
 
+// A manager sees every lead. A salesperson sees their own leads plus the
+// unassigned ones still waiting to be picked up.
+const isManager = (me) => me?.role === "manager";
+const canSee = (row, me) => isManager(me) || row.assigned_to == null || row.assigned_to === me?.id;
+
 const buildFilters = (filters, me) => {
   const where = [];
   const params = [];
@@ -346,6 +351,8 @@ const buildFilters = (filters, me) => {
     params.push(value);
     where.push(sql.replaceAll("?", `$${params.length}`));
   };
+
+  if (!isManager(me)) add("(demo_requests.assigned_to = ? OR demo_requests.assigned_to IS NULL)", me.id);
 
   const search = String(filters.search || "").trim();
   if (search) {
@@ -392,7 +399,14 @@ export const listLeads = async (filters = {}, me) => {
   return { items: rows.map(mapLead), total, page, pageSize };
 };
 
-export const getSummary = async () => {
+export const getSummary = async (me) => {
+  // Same visibility as the list: a salesperson's cards count only what they can see.
+  const scoped = !isManager(me);
+  const scope = scoped ? "WHERE (assigned_to = $1 OR assigned_to IS NULL)" : "";
+  const scopeAnd = (n) => (scoped ? `AND (assigned_to = $${n} OR assigned_to IS NULL)` : "");
+  const eventScope = (n) =>
+    scoped ? `AND demo_request_id IN (SELECT id FROM demo_requests WHERE assigned_to = $${n} OR assigned_to IS NULL)` : "";
+  const scopeParams = scoped ? [me.id] : [];
   const row = (
     await query(`
       SELECT
@@ -404,7 +418,7 @@ export const getSummary = async () => {
         COUNT(*) FILTER (WHERE status = 'won' AND ${IST_DATE("created_at")} >= ${IST_MONTH_START})::int AS won_month,
         COUNT(*) FILTER (WHERE next_follow_up IS NOT NULL AND ${IST_DATE("next_follow_up")} <= ${IST_TODAY} AND status NOT IN ('won', 'lost'))::int AS follow_ups_due,
         COUNT(*) FILTER (WHERE status = 'new' AND email_verified_at IS NOT NULL)::int AS new_open
-      FROM demo_requests`)
+      FROM demo_requests ${scope}`, scopeParams)
   ).rows[0];
 
   // One number per IST day, oldest first. `extra` narrows the rows (it may use $1).
@@ -421,16 +435,17 @@ export const getSummary = async () => {
     table: "demo_request_events",
     column: "created_at",
     ...LAST_7,
-    extra: "AND kind = 'status' AND body LIKE $1",
-    params: [`%→ ${STATUS_LABELS[status]}`],
+    extra: `AND kind = 'status' AND body LIKE $1 ${eventScope(2)}`,
+    params: [`%→ ${STATUS_LABELS[status]}`, ...scopeParams],
   });
+  const leadsDaily = (column, more = {}) => ({ table: "demo_requests", column, ...LAST_7, ...more, extra: `${more.extra || ""} ${scopeAnd(1)}`, params: scopeParams });
   const [newDays, verifiedDays, demoDays, wonDays, followUpDays] = await Promise.all([
-    daily({ table: "demo_requests", column: "created_at", ...LAST_7 }),
-    daily({ table: "demo_requests", column: "email_verified_at", ...LAST_7 }),
+    daily(leadsDaily("created_at")),
+    daily(leadsDaily("email_verified_at")),
     daily(statusChange("demo_given")),
     daily(statusChange("won")),
     // Follow-ups look ahead: today and the next 6 days.
-    daily({ table: "demo_requests", column: "next_follow_up", from: IST_TODAY, to: `${IST_TODAY} + 6`, extra: "AND status NOT IN ('won', 'lost')" }),
+    daily(leadsDaily("next_follow_up", { from: IST_TODAY, to: `${IST_TODAY} + 6`, extra: "AND status NOT IN ('won', 'lost')" })),
   ]);
 
   return {
@@ -446,14 +461,40 @@ export const getSummary = async () => {
   };
 };
 
-const getLeadRow = async (id) => {
+// `me` given → a salesperson may only open their own or unassigned leads.
+const getLeadRow = async (id, me) => {
   const row = (await query(`${LEAD_SELECT} WHERE demo_requests.id = $1`, [id])).rows[0];
   if (!row) throw v.notFound("Lead not found.");
+  if (me && !canSee(row, me)) {
+    throw Object.assign(new Error(`This lead belongs to ${row.assigned_name || "another salesperson"}.`), { statusCode: 403 });
+  }
   return row;
 };
 
-export const getLead = async (id) => {
-  const lead = mapLead(await getLeadRow(id));
+// A salesperson picks up an unassigned lead. Only one person can win: the
+// UPDATE succeeds only while the lead is still unassigned.
+const pickUp = async (row, me) => {
+  if (isManager(me) || row.assigned_to != null) return false;
+  const taken = (
+    await query("UPDATE demo_requests SET assigned_to = $2, updated_at = now() WHERE id = $1 AND assigned_to IS NULL RETURNING id", [row.id, me.id])
+  ).rows[0];
+  if (!taken) {
+    const now = (await query(`${LEAD_SELECT} WHERE demo_requests.id = $1`, [row.id])).rows[0];
+    throw v.conflict(`${now?.assigned_name || "Another salesperson"} has just taken this lead.`);
+  }
+  await addEvent(row.id, "assigned", `Picked up by ${me.name}`, me.id);
+  return true;
+};
+
+// Call / WhatsApp on an unassigned lead makes it yours.
+export const claimLead = async (id, me) => {
+  const row = await getLeadRow(id, me);
+  await pickUp(row, me);
+  return getLead(id, me);
+};
+
+export const getLead = async (id, me) => {
+  const lead = mapLead(await getLeadRow(id, me));
   const events = (
     await query(
       `SELECT demo_request_events.*, sales_users.name AS by_name
@@ -485,10 +526,21 @@ const fmtIst = (isoText) =>
   new Date(isoText).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "numeric", minute: "2-digit" });
 
 export const updateLead = async (id, input, me) => {
-  const before = await getLeadRow(id);
+  let before = await getLeadRow(id, me);
   const sets = [];
   const params = [id];
   const events = [];
+
+  if (!isManager(me) && input.assignedTo !== undefined && input.assignedTo !== null && input.assignedTo !== "" && Number(input.assignedTo) !== me.id) {
+    throw Object.assign(new Error("Only a manager can give a lead to someone else."), { statusCode: 403 });
+  }
+  // A salesperson who works on an unassigned lead picks it up first.
+  if (!isManager(me) && before.assigned_to == null) {
+    await pickUp(before, me);
+    before = await getLeadRow(id, me);
+    // The form still showed "Not assigned"; don't undo the pick-up.
+    if (input.assignedTo === null || input.assignedTo === "") input = { ...input, assignedTo: undefined };
+  }
 
   if (input.status !== undefined) {
     const status = v.oneOf(input.status, "Status", STATUSES);
@@ -534,23 +586,23 @@ export const updateLead = async (id, input, me) => {
     await query("UPDATE demo_requests SET updated_at = now() WHERE id = $1", [id]);
   }
 
-  return getLead(id);
+  return getLead(id, me);
 };
 
 export const retryDemo = async (id, me) => {
-  const row = await getLeadRow(id);
+  const row = await getLeadRow(id, me);
   if (!row.email_verified_at) throw v.badRequest("The client has not verified their email yet.");
   if (row.tenant_id) throw v.conflict("This lead already has a demo login.");
   await createDemoForLead(id, me.id);
-  return getLead(id);
+  return getLead(id, me);
 };
 
 export const resendForLead = async (id, me) => {
-  const row = await getLeadRow(id);
+  const row = await getLeadRow(id, me);
   if (row.email_verified_at) throw v.badRequest("This email is already verified.");
   const sent = await issueVerification(row);
   await addEvent(id, sent ? "email_sent" : "email_failed", sent ? "Verification email sent again." : "Verification email could not be sent.", me.id);
-  return getLead(id);
+  return getLead(id, me);
 };
 
 /* ---------- export ---------- */
@@ -596,6 +648,38 @@ export const exportLeadsCsv = async (filters, me) => {
 
 export const listTeam = async () =>
   (await query("SELECT * FROM sales_users ORDER BY is_active DESC, name ASC")).rows.map(toPublicSalesUser);
+
+// Manager's score table: each person's leads by their current stage, plus
+// follow-ups due and leads won this month. Also the unassigned pool.
+export const getTeamStats = async () => {
+  const counts = `
+    COUNT(d.id)::int AS leads,
+    COUNT(d.id) FILTER (WHERE d.status = 'new')::int AS new,
+    COUNT(d.id) FILTER (WHERE d.status = 'called')::int AS called,
+    COUNT(d.id) FILTER (WHERE d.status = 'demo_given')::int AS demo_given,
+    COUNT(d.id) FILTER (WHERE d.status = 'follow_up')::int AS follow_up,
+    COUNT(d.id) FILTER (WHERE d.status = 'won')::int AS won,
+    COUNT(d.id) FILTER (WHERE d.status = 'lost')::int AS lost,
+    COUNT(d.id) FILTER (WHERE d.next_follow_up IS NOT NULL AND ${IST_DATE("d.next_follow_up")} <= ${IST_TODAY}
+                          AND d.status NOT IN ('won', 'lost'))::int AS due,
+    COUNT(d.id) FILTER (WHERE d.status = 'won' AND EXISTS (
+      SELECT 1 FROM demo_request_events e
+       WHERE e.demo_request_id = d.id AND e.kind = 'status' AND e.body LIKE '%→ Won'
+         AND ${IST_DATE("e.created_at")} >= ${IST_MONTH_START}))::int AS won_month`;
+  const pick = (r) => ({
+    leads: r.leads, new: r.new, called: r.called, demoGiven: r.demo_given, followUp: r.follow_up,
+    won: r.won, lost: r.lost, due: r.due, wonMonth: r.won_month,
+  });
+  const people = (
+    await query(`SELECT u.id, u.name, u.role, u.is_active, ${counts}
+                   FROM sales_users u LEFT JOIN demo_requests d ON d.assigned_to = u.id
+                  GROUP BY u.id ORDER BY u.is_active DESC, COUNT(d.id) FILTER (WHERE d.status = 'won') DESC, u.name ASC`)
+  ).rows.map((r) => ({ id: r.id, name: r.name, role: r.role, isActive: r.is_active, ...pick(r) }));
+  const pool = (
+    await query(`SELECT ${counts} FROM demo_requests d WHERE d.assigned_to IS NULL AND d.status NOT IN ('won', 'lost')`)
+  ).rows[0];
+  return { people, unassigned: pick(pool) };
+};
 
 export const createSalesUser = async (input) => {
   const name = v.text(input.name, "Name", { required: true, max: 120 });

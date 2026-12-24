@@ -3,6 +3,7 @@ import { Navigate, NavLink, Route, Routes, useNavigate, useSearchParams } from '
 import '../demo/demo.css'
 import {
   addSalesUser,
+  claimLead,
   downloadLeadsCsv,
   getLead,
   getLeads,
@@ -10,6 +11,7 @@ import {
   getSalesUser,
   getSummary,
   getTeam,
+  getTeamStats,
   resendForLead,
   resetSalesUserPassword,
   retryDemo,
@@ -112,7 +114,8 @@ const WaIcon = () => (
 
 /* ---------------- lead drawer ---------------- */
 
-function LeadDrawer({ id, team, onClose, onSaved }) {
+function LeadDrawer({ id, me, team, onClose, onSaved }) {
+  const manager = me.role === 'manager'
   const [lead, setLead] = useState(null)
   const [draft, setDraft] = useState({ status: 'new', assignedTo: '', nextFollowUp: '', note: '' })
   const [busy, setBusy] = useState(false)
@@ -154,6 +157,19 @@ function LeadDrawer({ id, team, onClose, onSaved }) {
     }
   }
 
+  // A salesperson who calls / WhatsApps / emails a new lead takes it.
+  const pickUpOnContact = () => {
+    if (manager || !lead || lead.assignedTo) return
+    claimLead(id)
+      .then((data) => {
+        setLead(data)
+        setDraft((d) => ({ ...d, assignedTo: data.assignedTo?.id ?? '' }))
+        setMessage({ text: 'This lead is now yours.', ok: true })
+        onSaved()
+      })
+      .catch((error) => setMessage({ text: error.message, ok: false }))
+  }
+
   const save = () =>
     run(
       () =>
@@ -187,10 +203,13 @@ function LeadDrawer({ id, team, onClose, onSaved }) {
               {lead.company} · {lead.city}
             </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-              <a className="np-btn sm" href={phoneHref(lead.mobile)}>📞 Call</a>
-              <a className="np-btn sm wa" href={waHref(lead)} target="_blank" rel="noreferrer">WhatsApp</a>
-              <a className="np-btn sm o" href={`mailto:${lead.email}`}>✉ Email</a>
+              <a className="np-btn sm" href={phoneHref(lead.mobile)} onClick={pickUpOnContact}>📞 Call</a>
+              <a className="np-btn sm wa" href={waHref(lead)} target="_blank" rel="noreferrer" onClick={pickUpOnContact}>WhatsApp</a>
+              <a className="np-btn sm o" href={`mailto:${lead.email}`} onClick={pickUpOnContact}>✉ Email</a>
             </div>
+            {!manager && !lead.assignedTo && (
+              <div className="np-pickup">New lead. It becomes yours when you call, WhatsApp, email or save it.</div>
+            )}
 
             <div className="np-kv">
               <span>Mobile</span>
@@ -251,6 +270,8 @@ function LeadDrawer({ id, team, onClose, onSaved }) {
                   <option value="">— Not assigned</option>
                   {team
                     .filter((u) => u.isActive || u.id === lead.assignedTo?.id)
+                    // Only a manager can give a lead to someone else.
+                    .filter((u) => manager || u.id === me.id)
                     .map((u) => (
                       <option key={u.id} value={u.id}>
                         {u.name}
@@ -291,10 +312,19 @@ function LeadDrawer({ id, team, onClose, onSaved }) {
 
 const PAGE_SIZE = 25
 
-function LeadsPage({ mode, team, reloadCounts }) {
+function LeadsPage({ mode, me, team, reloadCounts }) {
+  const manager = me.role === 'manager'
   const [params, setParams] = useSearchParams()
   const openId = params.get('lead')
-  const [filters, setFilters] = useState({ search: '', status: '', source: '', assigned: '', verified: '', period: mode === 'due' ? '' : 'month' })
+  // ?assigned=<id> comes from a tap on the Team progress table.
+  const [filters, setFilters] = useState(() => ({
+    search: '',
+    status: '',
+    source: '',
+    assigned: params.get('assigned') || '',
+    verified: '',
+    period: mode === 'due' || params.get('assigned') ? '' : 'month',
+  }))
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [data, setData] = useState({ items: [], total: 0 })
@@ -356,6 +386,12 @@ function LeadsPage({ mode, team, reloadCounts }) {
     reloadCounts()
   }, [load, reloadCounts])
 
+  // Call / WhatsApp from the list also picks up a new lead for a salesperson.
+  const pickUp = (lead) => {
+    if (manager || lead.assignedTo) return
+    claimLead(lead.id).then(onSaved).catch((err) => setError(err.message))
+  }
+
   const pages = Math.max(1, Math.ceil(data.total / PAGE_SIZE))
   const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '—')
 
@@ -364,7 +400,10 @@ function LeadsPage({ mode, team, reloadCounts }) {
       <div className="np-head">
         <div>
           <h1>{mode === 'due' ? 'Follow-ups due' : 'Demo Leads'}</h1>
-          <p>{mode === 'due' ? 'Due today or overdue, earliest first' : 'Leads from Facebook, Google & direct visits'}</p>
+          <p>
+            {mode === 'due' ? 'Due today or overdue, earliest first' : 'Leads from Facebook, Google & direct visits'}
+            {!manager && ' · your leads + new leads to pick up'}
+          </p>
         </div>
         <button type="button" className="np-glassbtn" onClick={() => downloadLeadsCsv({ ...filters, ...(mode === 'due' ? { due: 'today' } : {}) }).catch((e) => setError(e.message))}>
           <Icon name="download" size={18} /> Export Excel
@@ -448,10 +487,10 @@ function LeadsPage({ mode, team, reloadCounts }) {
           ))}
         </select>
         <select className="np-input" value={filters.assigned} onChange={setFilter('assigned')} aria-label="Assigned">
-          <option value="">Assigned: All</option>
-          <option value="me">Assigned to me</option>
-          <option value="none">Not assigned</option>
-          {team.map((u) => (
+          <option value="">{manager ? 'Assigned: All' : 'Mine + new'}</option>
+          <option value="me">{manager ? 'Assigned to me' : 'Only mine'}</option>
+          <option value="none">{manager ? 'Not assigned' : 'New, not picked up'}</option>
+          {(manager ? team : []).map((u) => (
             <option key={u.id} value={u.id}>
               {u.name}
             </option>
@@ -469,7 +508,7 @@ function LeadsPage({ mode, team, reloadCounts }) {
 
       {error && <div className="np-alert">{error}</div>}
 
-      <div className="np-tbl">
+      <div className="np-tbl np-leadtbl">
         <div className="np-tbl-head">
           <h3><Icon name="users" size={22} />{mode === 'due' ? 'Follow-ups' : 'Leads'}</h3>
           <span className="np-count"><Icon name="users" size={15} />{data.total} lead{data.total === 1 ? '' : 's'}</span>
@@ -492,7 +531,7 @@ function LeadsPage({ mode, team, reloadCounts }) {
               const due = followUpText(lead)
               return (
                 <tr key={lead.id} onClick={() => open(lead.id)}>
-                  <td>
+                  <td className="c-who">
                     <div className="np-who">
                       <span className="np-av lg">{(lead.name || '?').trim().charAt(0).toUpperCase()}</span>
                       <div>
@@ -501,41 +540,43 @@ function LeadsPage({ mode, team, reloadCounts }) {
                       </div>
                     </div>
                   </td>
-                  <td>
+                  <td className="c-mob">
                     <div className="np-ico-line"><Icon name="phone" size={14} />{lead.mobile.replace(/(\d{5})(\d{5})/, '$1 $2')}</div>
                     <div className="np-ico-line s"><Icon name="pin" size={14} />{lead.city}</div>
                   </td>
-                  <td>
+                  <td className="c-src">
                     <span className={`np-src src-${lead.source}`}>{SOURCE_LABEL[lead.source]}</span>
                   </td>
-                  <td>
+                  <td className="c-date">
                     <div className="np-ico-line"><Icon name="calendar" size={14} />{fmtDate(lead.createdAt)}</div>
                     <div className="s np-indent">{fmtTime(lead.createdAt)}</div>
                   </td>
-                  <td>
+                  <td className="c-st">
                     {lead.emailVerified ? (
                       <span className={`np-st dot st-${lead.status}`}>{STATUS_LABEL[lead.status]}</span>
                     ) : (
                       <span className="np-st st-pend">Email not verified</span>
                     )}
                   </td>
-                  <td>
+                  <td className={`c-asg${lead.assignedTo || !manager ? '' : ' none'}`}>
                     {lead.assignedTo ? (
                       <>
                         <span className="np-av sm">{initials(lead.assignedTo.name)}</span>
                         {lead.assignedTo.name.split(' ')[0]}
                       </>
-                    ) : (
+                    ) : manager ? (
                       <span className="s">—</span>
+                    ) : (
+                      <span className="np-newtag">New · pick up</span>
                     )}
                   </td>
-                  <td>{due.due ? <span className="np-duepill">{due.text}</span> : due.text}</td>
-                  <td onClick={(e) => e.stopPropagation()}>
+                  <td className={`c-fu${due.text === '—' ? ' none' : ''}`}>{due.due ? <span className="np-duepill">{due.text}</span> : due.text}</td>
+                  <td className="c-act" onClick={(e) => e.stopPropagation()}>
                     <div className="np-acts">
-                      <a className="np-ic" href={phoneHref(lead.mobile)} title="Call">
+                      <a className="np-ic" href={phoneHref(lead.mobile)} title="Call" onClick={() => pickUp(lead)}>
                         <PhoneIcon />
                       </a>
-                      <a className="np-ic" href={waHref(lead)} target="_blank" rel="noreferrer" title="WhatsApp">
+                      <a className="np-ic" href={waHref(lead)} target="_blank" rel="noreferrer" title="WhatsApp" onClick={() => pickUp(lead)}>
                         <WaIcon />
                       </a>
                       <button type="button" className="np-more" title="Open details" aria-label="Open details" onClick={() => open(lead.id)}>
@@ -569,12 +610,79 @@ function LeadsPage({ mode, team, reloadCounts }) {
         </div>
       </div>
 
-      {openId && <LeadDrawer key={openId} id={openId} team={team} onClose={close} onSaved={onSaved} />}
+      {openId && <LeadDrawer key={openId} id={openId} me={me} team={team} onClose={close} onSaved={onSaved} />}
     </>
   )
 }
 
 /* ---------------- sales team ---------------- */
+
+// Manager only: each person's leads by stage. Tap a row to see their leads.
+function TeamProgress() {
+  const navigate = useNavigate()
+  const [stats, setStats] = useState(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    getTeamStats().then(setStats).catch((err) => setError(err.message))
+  }, [])
+
+  if (error) return <div className="np-alert">{error}</div>
+  if (!stats) return <div className="np-spin" style={{ margin: '24px auto' }} />
+
+  const rate = (s) => (s.leads ? `${Math.round((s.won / s.leads) * 100)}%` : '—')
+  const cols = [
+    ['leads', 'Leads'],
+    ['called', 'Called'],
+    ['demoGiven', 'Demo given'],
+    ['followUp', 'Follow-up'],
+    ['won', 'Won'],
+    ['lost', 'Lost'],
+    ['due', 'Due today'],
+    ['wonMonth', 'Won this month'],
+  ]
+
+  return (
+    <div className="np-tbl np-prog">
+      <div className="np-tbl-head">
+        <h3><Icon name="trophy" size={21} />Team progress</h3>
+        <span className="np-count" title="New leads nobody has picked up yet">
+          <Icon name="clock" size={15} />
+          {stats.unassigned.leads} new waiting
+        </span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Salesperson</th>
+            {cols.map(([key, label]) => (
+              <th key={key} className="num">{label}</th>
+            ))}
+            <th className="num">Win rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          {stats.people.map((p) => (
+            <tr key={p.id} onClick={() => navigate(`/sales?assigned=${p.id}`)} title={`See ${p.name}'s leads`} className={p.isActive ? '' : 'off'}>
+              <td className="c-who">
+                <span className="np-av sm">{initials(p.name)}</span>
+                <span className="n">{p.name}</span>
+                {!p.isActive && <span className="s"> (disabled)</span>}
+              </td>
+              {cols.map(([key, label]) => (
+                <td key={key} data-l={label} className={`num k-${key}${key === 'due' && p.due ? ' hot' : ''}`}>
+                  {p[key]}
+                </td>
+              ))}
+              <td data-l="Win rate" className="num k-rate">{rate(p)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="np-prog-note">Counts are each person's leads by their stage today. Tap a person to see their leads.</p>
+    </div>
+  )
+}
 
 function TeamPage({ me, team, reloadTeam }) {
   const [form, setForm] = useState({ name: '', email: '', role: 'sales' })
@@ -612,12 +720,15 @@ function TeamPage({ me, team, reloadTeam }) {
       <div className="np-head">
         <div>
           <h1>Sales team</h1>
-          <p>{manager ? 'Add salespeople and manage their sign-in' : 'Everyone who can see the demo leads'}</p>
+          <p>{manager ? 'See each person\'s progress, add salespeople and manage their sign-in' : 'Everyone in the sales team'}</p>
         </div>
       </div>
 
+      {manager && <TeamProgress />}
+      {manager && <h3 className="np-subhead">Team members</h3>}
+
       {manager && (
-        <form className="np-filters" onSubmit={add} style={{ alignItems: 'center' }}>
+        <form className="np-filters np-teamform" onSubmit={add} style={{ alignItems: 'center' }}>
           <input className="np-input grow" placeholder="Name" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} required />
           <input className="np-input grow" type="email" placeholder="Email (their sign-in)" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} required />
           <select className="np-input" value={form.role} onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))} aria-label="Role">
@@ -643,16 +754,16 @@ function TeamPage({ me, team, reloadTeam }) {
           <tbody>
             {team.map((u) => (
               <tr key={u.id} style={{ cursor: 'default' }}>
-                <td>
+                <td className="c-who">
                   <span className="np-av sm">{initials(u.name)}</span>
                   <span className="n">{u.name}</span>
                   {u.id === me.id && <span className="s"> (you)</span>}
                 </td>
-                <td>{u.email}</td>
-                <td>{u.role === 'manager' ? 'Manager' : 'Salesperson'}</td>
-                <td>{u.isActive ? <span className="np-st st-won">Active</span> : <span className="np-st st-lost">Disabled</span>}</td>
+                <td className="c-mail">{u.email}</td>
+                <td className="c-role">{u.role === 'manager' ? 'Manager' : 'Salesperson'}</td>
+                <td className="c-st">{u.isActive ? <span className="np-st st-won">Active</span> : <span className="np-st st-lost">Disabled</span>}</td>
                 {manager && (
-                  <td>
+                  <td className="c-act">
                     <div className="np-acts">
                       <button
                         type="button"
@@ -763,8 +874,8 @@ export default function SalesApp() {
       </aside>
       <main className="np-main">
         <Routes>
-          <Route index element={<LeadsPage key="all" mode="all" team={team} reloadCounts={reloadCounts} />} />
-          <Route path="follow-ups" element={<LeadsPage key="due" mode="due" team={team} reloadCounts={reloadCounts} />} />
+          <Route index element={<LeadsPage key="all" mode="all" me={me} team={team} reloadCounts={reloadCounts} />} />
+          <Route path="follow-ups" element={<LeadsPage key="due" mode="due" me={me} team={team} reloadCounts={reloadCounts} />} />
           <Route path="team" element={<TeamPage me={me} team={team} reloadTeam={reloadTeam} />} />
           <Route path="*" element={<Navigate to="/sales" replace />} />
         </Routes>

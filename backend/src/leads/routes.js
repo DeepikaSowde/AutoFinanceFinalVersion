@@ -92,7 +92,7 @@ salesRouter.get("/auth/me", (req, res) => res.json({ user: req.salesUser }));
 
 const leadId = (req) => v.id(req.params.id, "Lead id");
 
-salesRouter.get("/summary", asyncHandler(async (req, res) => res.json(await leads.getSummary())));
+salesRouter.get("/summary", asyncHandler(async (req, res) => res.json(await leads.getSummary(req.salesUser))));
 salesRouter.get("/leads", asyncHandler(async (req, res) => res.json(await leads.listLeads(req.query, req.salesUser))));
 
 salesRouter.get(
@@ -106,12 +106,14 @@ salesRouter.get(
   })
 );
 
-salesRouter.get("/leads/:id", asyncHandler(async (req, res) => res.json(await leads.getLead(leadId(req)))));
+salesRouter.get("/leads/:id", asyncHandler(async (req, res) => res.json(await leads.getLead(leadId(req), req.salesUser))));
+salesRouter.post("/leads/:id/claim", asyncHandler(async (req, res) => res.json(await leads.claimLead(leadId(req), req.salesUser))));
 salesRouter.patch("/leads/:id", asyncHandler(async (req, res) => res.json(await leads.updateLead(leadId(req), req.body || {}, req.salesUser))));
 salesRouter.post("/leads/:id/create-demo", asyncHandler(async (req, res) => res.json(await leads.retryDemo(leadId(req), req.salesUser))));
 salesRouter.post("/leads/:id/resend-verification", asyncHandler(async (req, res) => res.json(await leads.resendForLead(leadId(req), req.salesUser))));
 
 salesRouter.get("/team", asyncHandler(async (req, res) => res.json(await leads.listTeam())));
+salesRouter.get("/team/stats", requireSalesManager, asyncHandler(async (req, res) => res.json(await leads.getTeamStats())));
 salesRouter.post("/team", requireSalesManager, asyncHandler(async (req, res) => res.status(201).json(await leads.createSalesUser(req.body || {}))));
 salesRouter.patch(
   "/team/:id",
