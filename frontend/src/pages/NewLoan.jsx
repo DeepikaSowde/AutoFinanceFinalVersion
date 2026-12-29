@@ -955,7 +955,6 @@ const NewLoan = () => {
   const handleViewSchedule = () => {
     if (firstDueAcceptable()) setShowScheduleModal(true)
   }
-  const handleFetchVehicle = () => console.log('Fetch vehicle details', form.vehicle.regNo)
 
   const navigate = useNavigate()
   const location = useLocation()
@@ -1093,7 +1092,6 @@ const NewLoan = () => {
               onRcBlur={checkRcField}
               insuranceComplete={!Object.values(insuranceProblems).some(Boolean)}
               regNoNotice={regNoNotice}
-              onFetchVehicle={handleFetchVehicle}
               chassisError={chassisError}
               onChassisBlur={checkChassisFormat}
             />

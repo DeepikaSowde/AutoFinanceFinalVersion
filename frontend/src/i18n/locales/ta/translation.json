@@ -270,11 +270,17 @@
     "registration": {
       "title": "பதிவு மற்றும் அடையாளம்",
       "fetchHint": "பதிவு எண்ணைப் பயன்படுத்தி விவரங்களைப் பெறவும்",
-      "fetchVehicle": "வாகன விவரங்களைப் பெறவும்"
+      "fetchVehicle": "வாகன விவரங்களைப் பெறவும்",
+      "comingSoon": "விரைவில்"
     },
 
     "rtoLocation": "RTO / பதிவு இடம்",
     "selectRtoLocation": "RTO இடத்தைத் தேர்ந்தெடுக்கவும்",
+    "rtoSearchHint": "குறியீடு அல்லது ஊர் பெயரை டைப் செய்யவும், எ.கா. 57 அல்லது Dindigul",
+    "rtoAutoPicked": "வாகன எண்ணிலிருந்து நிரப்பப்பட்டது. தவறு என்றால் மாற்றவும்.",
+    "rtoNoMatch": "RTO கிடைக்கவில்லை. வேறு குறியீடு அல்லது ஊரை முயற்சிக்கவும்.",
+    "rtoOtherState": "பிற மாநிலம் (RTO-ஐ டைப் செய்யவும்)",
+    "rtoOtherPlaceholder": "RTO-ஐ டைப் செய்யவும், எ.கா. KA01 - Bengaluru Central",
 
     "dateOfRegistration": "பதிவு தேதி",
     "chassisNumber": "சேஸிஸ் எண்",

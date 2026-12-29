@@ -314,11 +314,17 @@
     "registration": {
       "title": "Registration & Identification",
       "fetchHint": "Fetch details using registration number",
-      "fetchVehicle": "Fetch Vehicle"
+      "fetchVehicle": "Fetch Vehicle",
+      "comingSoon": "Coming soon"
     },
 
     "rtoLocation": "RTO / Registration Location",
     "selectRtoLocation": "Select RTO location",
+    "rtoSearchHint": "Type a code or place, e.g. 57 or Dindigul",
+    "rtoAutoPicked": "Filled from the vehicle number. Change it if wrong.",
+    "rtoNoMatch": "No RTO found. Try another code or place.",
+    "rtoOtherState": "Other state (type RTO)",
+    "rtoOtherPlaceholder": "Type the RTO, e.g. KA01 - Bengaluru Central",
 
     "dateOfRegistration": "Date of Registration",
     "chassisNumber": "Chassis Number (VIN)",

@@ -115,6 +115,114 @@ export const Select = ({
     </div>
   );
 };
+
+/**
+ * Dropdown you can type into to find an option (e.g. "57" or "dind" for the
+ * RTO list). options: [{ value, label, sub }]. filter(options, query) picks
+ * the matches. extra: one more choice always at the end ({ label, onSelect }).
+ * displayText: what to show when closed, if not the chosen option's label.
+ */
+export const SearchSelect = ({
+  value,
+  onChange,
+  options = [],
+  filter,
+  placeholder,
+  noMatchText = 'No match',
+  extra,
+  displayText,
+  onBlur,
+  className = '',
+  ...props
+}) => {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [active, setActive] = useState(0)
+  const listRef = useRef(null)
+  const listId = React.useId()
+
+  const selected = options.find((o) => o.value === value)
+  const matches = open ? (filter ? filter(options, query) : options) : []
+  const items = extra ? [...matches, { ...extra, extra: true }] : matches
+
+  const shown = open ? query : displayText ?? selected?.label ?? value ?? ''
+
+  const choose = (item) => {
+    if (!item) return
+    if (item.extra) item.onSelect()
+    else onChange(item.value)
+    setOpen(false)
+    setQuery('')
+  }
+
+  const move = (step) => {
+    if (!items.length) return
+    const next = (active + step + items.length) % items.length
+    setActive(next)
+    requestAnimationFrame(() => listRef.current?.children[next]?.scrollIntoView({ block: 'nearest' }))
+  }
+
+  const onKeyDown = (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) setOpen(true); else move(1) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1) }
+    else if (e.key === 'Enter' && open) { e.preventDefault(); choose(items[active]) }
+    else if (e.key === 'Escape') { setOpen(false); setQuery('') }
+  }
+
+  return (
+    <div className="relative">
+      <input
+        type="text"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        autoComplete="off"
+        spellCheck={false}
+        className={`${inputCls} pr-9 ${className}`}
+        placeholder={open ? placeholder : (selected || displayText || value ? '' : placeholder)}
+        value={shown}
+        onFocus={(e) => { setOpen(true); setQuery(''); setActive(0); e.target.select() }}
+        onChange={(e) => { setQuery(e.target.value); setActive(0); setOpen(true) }}
+        onKeyDown={onKeyDown}
+        onBlur={(e) => { setOpen(false); setQuery(''); onBlur?.(e) }}
+        {...props}
+      />
+      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+
+      {open && (
+        <ul
+          id={listId}
+          ref={listRef}
+          role="listbox"
+          className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-slate-200 bg-white py-1 text-xs shadow-lg sm:text-sm"
+        >
+          {!matches.length && (
+            <li className="px-2.5 py-2 text-slate-500">{noMatchText}</li>
+          )}
+          {items.map((item, i) => (
+            <li
+              key={item.extra ? '__extra' : item.value}
+              role="option"
+              aria-selected={!item.extra && item.value === value}
+              // keep focus in the box so the click lands before blur closes it
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => choose(item)}
+              onMouseEnter={() => setActive(i)}
+              className={`cursor-pointer px-2.5 py-1.5 ${i === active ? 'bg-emerald-50' : ''} ${
+                item.extra ? 'border-t border-slate-100 font-medium text-emerald-800' : 'text-slate-800'
+              } ${!item.extra && item.value === value ? 'font-semibold' : ''}`}
+            >
+              {item.label}
+              {item.sub && <span className="ml-1.5 text-[11px] text-slate-500">{item.sub}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 /** Input with a fixed prefix (₹) or suffix (%, Days, Amount) */
 export const AdornedInput = ({ prefix, suffix, disabled, className = '', ...props }) => (
   <div className={`flex h-9 items-center rounded-md border border-slate-300 bg-white focus-within:border-[#006052] focus-within:ring-1 focus-within:ring-[#006052]/30 transition-colors ${disabled ? 'bg-slate-50' : ''} ${className}`}>

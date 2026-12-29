@@ -97,16 +97,6 @@ export const VEHICLE_OWNERSHIP_TYPES = [
   'Third-hand',
 ]
 
-export const RTO_LOCATIONS = [
-  'TN-01 Chennai Central',
-  'TN-02 Chennai North',
-  'TN-09 Chennai West',
-  'TN-37 Coimbatore South',
-  'TN-38 Coimbatore North',
-  'TN-57 Dindigul',
-  'Other',
-]
-
 export const FINANCIERS = [
   'HDFC Bank',
   'ICICI Bank',

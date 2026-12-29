@@ -6,13 +6,13 @@ import {
   Input,
   Textarea,
   Select,
+  SearchSelect,
   AdornedInput,
   RadioGroup,
   UploadButton,
   PhotoUpload,
   SectionCard,
   OutlineButton,
-  InfoIcon,
   RefreshIcon,
   PlusIcon,
 } from "./Formcontrols";
@@ -21,7 +21,6 @@ import {
   COLOURS,
   FUEL_TYPES,
   VEHICLE_OWNERSHIP_TYPES,
-  RTO_LOCATIONS,
   FINANCIERS,
   NOC_STATUSES,
   INSURANCE_COMPANIES,
@@ -33,6 +32,7 @@ import {
   formatRegNo,
   manufacturingYears,
 } from "../utils/vehicleInfo";
+import { RTO_OFFICES, searchRto, rtoFromRegNo } from "../utils/rtoOffices";
 import { VEHICLE_PHOTO_ACCEPT, VEHICLE_PHOTO_HINT, checkVehiclePhoto } from "../utils/kyc";
 import {
   OTHER,
@@ -84,7 +84,6 @@ const errorCls = (error) => (error ? "border-red-400! focus:border-red-500! focu
 const VehicleTab = ({
   data,
   onChange,
-  onFetchVehicle,
   chassisError = "",
   onChassisBlur,
   infoErrors = {},
@@ -103,6 +102,11 @@ const VehicleTab = ({
 
   const [checking, setChecking] = useState(false);
   const [amountFocused, setAmountFocused] = useState(false);
+
+  // RTO picked from the vehicle number (replaced again if the number
+  // changes, but never a choice made by hand), and "Other state" typing.
+  const [autoRto, setAutoRto] = useState("");
+  const [otherRto, setOtherRto] = useState(false);
 
   const openSection = async (id) => {
     if (checking) return;
@@ -385,9 +389,20 @@ const VehicleTab = ({
                     onChange("regNo", e.target.value.toUpperCase().replace(/[^A-Z0-9 -]/g, ""))
                   }
                   // "tn09ab1234" -> "TN 09 AB 1234", then checked (and for duplicates)
+                  // and the RTO filled from it ("TN 57 ..." -> "TN57 - Dindigul")
+                  // when empty or picked from an earlier number.
                   onBlur={(e) => {
                     const formatted = formatRegNo(e.target.value);
-                    if (formatted !== e.target.value) onChange("regNo", formatted);
+                    const changes = {};
+                    if (formatted !== e.target.value) changes.regNo = formatted;
+                    const rto = rtoFromRegNo(formatted);
+                    const current = data.rto || "";
+                    if (rto && rto !== current && (!current || current === autoRto)) {
+                      changes.rto = rto;
+                      setAutoRto(rto);
+                      setOtherRto(false);
+                    }
+                    if (Object.keys(changes).length) onChange(changes);
                     onInfoBlur("regNo", formatted);
                   }}
                   placeholder={t("vehicle.enterVehicleNumber")}
@@ -620,34 +635,73 @@ const VehicleTab = ({
         <SectionCard
           title={t("vehicle.registration.title")}
           right={
-            <div className="flex items-center gap-2">
-
-              <span className="hidden items-center gap-1.5 text-[11px] text-slate-500 lg:flex">
-                <InfoIcon className="h-3.5 w-3.5 text-emerald-700" />
-                {t("vehicle.registration.fetchHint")}
+            // Fetching from the vehicle number needs an RC lookup service,
+            // not set up yet: shown as coming soon, not clickable.
+            <OutlineButton
+              disabled
+              title={t("vehicle.registration.fetchHint")}
+              className="cursor-not-allowed border-slate-300! text-slate-400! hover:bg-white!"
+            >
+              <RefreshIcon className="h-3.5 w-3.5" />
+              {t("vehicle.registration.fetchVehicle")}
+              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                {t("vehicle.registration.comingSoon")}
               </span>
-
-              <OutlineButton onClick={onFetchVehicle}>
-                <RefreshIcon className="h-3.5 w-3.5" />
-                {t("vehicle.registration.fetchVehicle")}
-              </OutlineButton>
-
-            </div>
+            </OutlineButton>
           }
         >
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
 
-            <Field label={t("vehicle.rtoLocation")} required error={rcErrors.rto}>
-              <Select
-                options={RTO_LOCATIONS}
+            <Field
+              label={t("vehicle.rtoLocation")}
+              required
+              error={rcErrors.rto}
+              hint={
+                rcErrors.rto
+                  ? ""
+                  : otherRto
+                    ? ""
+                    : autoRto && data.rto === autoRto
+                      ? t("vehicle.rtoAutoPicked")
+                      : t("vehicle.rtoSearchHint")
+              }
+            >
+              {/* Type a code ("57") or a place ("dind"); vehicles from
+                  another state: "Other state" and type the RTO. */}
+              <SearchSelect
+                options={RTO_OFFICES}
+                filter={searchRto}
                 placeholder={t("vehicle.selectRtoLocation")}
-                translationKey="options.rtoLocations"
-                value={data.rto || ""}
-                onChange={set("rto")}
+                noMatchText={t("vehicle.rtoNoMatch")}
+                value={otherRto ? "" : data.rto || ""}
+                displayText={otherRto ? t("vehicle.rtoOtherState") : undefined}
+                onChange={(value) => {
+                  setOtherRto(false);
+                  onChange("rto", value);
+                }}
+                extra={{
+                  label: t("vehicle.rtoOtherState"),
+                  onSelect: () => {
+                    setOtherRto(true);
+                    // a listed office is cleared; typed text is kept
+                    if (RTO_OFFICES.some((o) => o.value === data.rto)) onChange("rto", "");
+                  },
+                }}
                 aria-invalid={rcErrors.rto ? "true" : undefined}
                 className={errorCls(rcErrors.rto)}
               />
+              {otherRto && (
+                <Input
+                  autoFocus
+                  className={`mt-1.5 ${errorCls(rcErrors.rto)}`}
+                  value={data.rto || ""}
+                  maxLength={60}
+                  placeholder={t("vehicle.rtoOtherPlaceholder")}
+                  onChange={(e) => onChange("rto", e.target.value.replace(/^\s+/, ""))}
+                  onBlur={() => onRcBlur("rto")}
+                />
+              )}
             </Field>
 
             <Field label={t("vehicle.dateOfRegistration")} required error={rcErrors.regDate}>
