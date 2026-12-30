@@ -1,13 +1,14 @@
 // New Loan -> Customer Details: the rules for each field. Keep in step with
 // backend/src/services/customerDetails.js.
 //
-//   Customer Name   required; letters of any script (Tamil included), spaces,
-//                   and . ' - (initials, "D'Souza", "Mary-Ann"); max 100
+//   Customer Name   required; letters (Tamil included), numbers, spaces and _
+//                   only, with at least one letter; max 100
 //   Mobile Number   required; see utils/mobile.js (10 digits, starts 6-9)
 //   Application Date  required; today or earlier, not before 2000
 //   Pincode         optional; 6 digits, not starting with 0
 //   Address         required; must contain a letter or digit; max 500
 //   Area / Landmark optional; max 150
+//   Remark          optional; max 500
 //
 // Each validator returns '' when the value is fine, otherwise the message.
 
@@ -17,9 +18,13 @@ import { validateApplicationDate } from './applicationDate'
 export const NAME_MAX = 100
 export const ADDRESS_MAX = 500
 export const LOCALITY_MAX = 150
+export const REMARK_MAX = 500
 
-// Letters/marks of any script, spaces and . ' - only, with at least one letter.
-const NAME_CHARS = /^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u
+// Letters/marks of any script, numbers, spaces and _ only.
+const NAME_CHARS = /^[\p{L}\p{M}\p{Nd} _]+$/u
+const HAS_LETTER = /\p{L}/u
+// Referred By keeps the earlier person-name rule: letters, spaces and . ' -
+const REFERRER_CHARS = /^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u
 const HAS_LETTER_OR_DIGIT = /[\p{L}\p{N}]/u
 // Control characters other than tab / line breaks.
 // eslint-disable-next-line no-control-regex
@@ -33,7 +38,23 @@ export const validateCustomerName = (value) => {
   const name = cleanName(value)
   if (!name) return 'Please enter the customer name.'
   if (name.length > NAME_MAX) return `Customer name must be at most ${NAME_MAX} characters.`
-  if (!NAME_CHARS.test(name)) return "Customer name can only have letters, spaces, and . ' -"
+  if (!NAME_CHARS.test(name) || !HAS_LETTER.test(name)) {
+    return 'Customer name can only have letters, numbers, spaces and _'
+  }
+  return ''
+}
+
+// Referred By: true when the name breaks the person-name rule.
+export const isInvalidReferrerName = (value) => {
+  const name = cleanName(value)
+  return !name || name.length > NAME_MAX || !REFERRER_CHARS.test(name)
+}
+
+// Remark: optional.
+export const validateRemark = (value) => {
+  const text = cleanText(value)
+  if (text.length > REMARK_MAX) return `Remark must be at most ${REMARK_MAX} characters.`
+  if (CONTROL_CHARS.test(text)) return 'Remark has characters that are not allowed.'
   return ''
 }
 
@@ -72,6 +93,7 @@ export const validateCustomerDetails = (customer = {}, { isReLoan = false } = {}
   address: isReLoan ? '' : validateAddress(customer.address),
   area: isReLoan ? '' : validateLocality(customer.area, 'Area / Locality'),
   landmark: isReLoan ? '' : validateLocality(customer.landmark, 'Landmark'),
+  remark: isReLoan ? '' : validateRemark(customer.remark),
 })
 
 export const hasErrors = (errors) => Object.values(errors).some(Boolean)
@@ -86,6 +108,7 @@ export const validateCustomerField = (field, value) => {
     case 'address': return validateAddress(value)
     case 'area': return validateLocality(value, 'Area / Locality')
     case 'landmark': return validateLocality(value, 'Landmark')
+    case 'remark': return validateRemark(value)
     default: return ''
   }
 }

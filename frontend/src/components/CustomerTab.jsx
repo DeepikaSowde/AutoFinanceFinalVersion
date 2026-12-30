@@ -5,6 +5,7 @@ import {
   ADDRESS_MAX,
   LOCALITY_MAX,
   NAME_MAX,
+  REMARK_MAX,
   cleanName,
   cleanText,
 } from "../utils/customerDetails";
@@ -358,6 +359,21 @@ const CustomerTab = ({
                   />
                 </Field>
               </div>
+
+              {/* Row 5: Remark (optional, saved with the customer) */}
+              <Field label={t("customer.remark")} error={errors.remark}>
+                <Textarea
+                  rows={2}
+                  value={data.remark || ""}
+                  disabled={lockedIdentity}
+                  onChange={set("remark")}
+                  onBlur={tidyOnBlur("remark", cleanText)}
+                  maxLength={REMARK_MAX}
+                  aria-invalid={errors.remark ? "true" : undefined}
+                  placeholder={t("customer.enterRemark")}
+                  className={`min-h-[48px] resize-none text-xs sm:text-sm ${errorCls(errors.remark)}`}
+                />
+              </Field>
             </div>
           </div>
         </div>

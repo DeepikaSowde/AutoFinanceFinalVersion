@@ -7,6 +7,7 @@ import {
   NAME_MAX,
   cleanName,
   cleanText,
+  isInvalidReferrerName,
   validateAddress,
   validateCustomerName,
   validateLocality,
@@ -21,7 +22,7 @@ const FIELDS = [
   { key: 'pincode', api: 'pincode', label: 'PIN Code', max: 6, check: validatePincode, digits: true },
   { key: 'area', api: 'area', label: 'Area', max: LOCALITY_MAX, check: (v) => validateLocality(v, 'Area / Locality') },
   { key: 'landmark', api: 'landmark', label: 'Landmark', max: LOCALITY_MAX, check: (v) => validateLocality(v, 'Landmark') },
-  { key: 'referredBy', api: 'referredBy', label: 'Referred By', max: NAME_MAX, check: (v) => (cleanText(v) ? validateCustomerName(v) && "Referred By can only have letters, spaces, and . ' -" : '') },
+  { key: 'referredBy', api: 'referredBy', label: 'Referred By', max: NAME_MAX, check: (v) => (cleanText(v) && isInvalidReferrerName(v) ? "Referred By can only have letters, spaces, and . ' -" : '') },
   { key: 'address', api: 'address', label: 'Full Address', max: ADDRESS_MAX, check: validateAddress, multiline: true },
 ];
 

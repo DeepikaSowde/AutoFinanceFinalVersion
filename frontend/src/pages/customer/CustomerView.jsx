@@ -876,6 +876,10 @@ export default function CustomerView({ customerId, initialLoanId, onBack, backLa
                     <div className="col-span-1 sm:col-span-2 border-t border-slate-100 pt-4 mt-1">
                       <FieldValue label="Full Address" value={[selectedLoanData.customer?.address, selectedLoanData.customer?.area, selectedLoanData.customer?.landmark, selectedLoanData.customer?.pincode].filter(Boolean).join(', ')} />
                     </div>
+                    <div className="col-span-1 sm:col-span-2 border-t border-slate-100 pt-4 mt-1">
+                      <p className="text-xs text-slate-500 mb-0.5">Remark</p>
+                      <p className="font-medium text-slate-900 whitespace-pre-wrap break-words">{selectedLoanData.customer?.remark || 'Not provided'}</p>
+                    </div>
                     <div className="col-span-1 sm:col-span-2 border-t border-slate-100 pt-4 mt-1 grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FieldValue
                         label="Referred By"

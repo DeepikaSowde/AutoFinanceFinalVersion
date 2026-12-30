@@ -49,7 +49,7 @@ const initialForm = () => ({
   customer: {
     applicationDate: localToday(),
     name: '', countryCode: '+91', mobile: '', profession: '', residenceType: 'Own House', referredBy: '', referredByPercentage: '',
-    address: '', area: '', landmark: '', pincode: '',
+    address: '', area: '', landmark: '', pincode: '', remark: '',
     aadhaarNo: '', aadhaarFile: null, panNo: '', panFile: null,
     dlNo: '', dlFile: null, voterNo: '', voterFile: null,
   },

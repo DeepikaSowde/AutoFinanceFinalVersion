@@ -16,7 +16,7 @@ import { assertValidMobile } from "./mobile.js";
 import { assertValidApplicationDate, indiaToday } from "./applicationDate.js";
 import { assertValidFirstDueDate } from "./firstDueDate.js";
 import { assertRegistrationDetails } from "./registrationInfo.js";
-import { checkChangedCustomerDetails, checkNewCustomerDetails, cleanName, customerNameError } from "./customerDetails.js";
+import { checkChangedCustomerDetails, checkNewCustomerDetails, cleanName, referrerNameError } from "./customerDetails.js";
 import { checkChangedCustomerKyc, checkNewCustomerKyc } from "./kyc.js";
 import { assertRegNoAvailable, assertVehiclePhoto, checkVehicleFields, compactRegNo, formatRegNo } from "./vehicleInfo.js";
 import { assertMobileNotRegistered, existingCustomerMessage, findCustomersByIdentity } from "./existingRecords.js";
@@ -686,7 +686,7 @@ export const updateCustomer = async (customerId, payload = {}) => {
   const newReferrer = payload.customer?.personal?.referredBy;
   if (newReferrer !== undefined && String(newReferrer).trim() !== String(existing.customer.personal?.referredBy ?? "").trim()) {
     const referredBy = cleanName(newReferrer);
-    if (referredBy && customerNameError(referredBy)) {
+    if (referredBy && referrerNameError(referredBy)) {
       throw Object.assign(new Error("Referred By can only have letters, spaces, and . ' - (at most 100)."), { statusCode: 400 });
     }
     const personal = { ...payload.customer.personal, referredBy, referredByEditedAt: new Date().toISOString() };

@@ -97,6 +97,7 @@
     "areaLocality": "Area / Locality",
     "landmark": "Landmark",
     "pincode": "Pincode",
+    "remark": "Remark",
 
     "enterName": "Enter customer name",
     "enterProfession": "Enter profession",
@@ -105,6 +106,7 @@
     "enterAreaLocality": "Enter area / locality",
     "enterLandmark": "Enter landmark",
     "enterPincode": "Enter 6-digit pincode",
+    "enterRemark": "Enter remark",
 
     "addReferredBy": "Add Referred By",
     "removeReferredBy": "Remove Referred By",
