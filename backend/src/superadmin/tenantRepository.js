@@ -367,8 +367,10 @@ const temporaryPassword = () => {
 
 export const createTenantAdmin = async (tenantId, input, actor) => {
   const name = v.text(input.name, "Name", { required: true });
-  const email = v.email(input.email, "Email", { required: true });
-  const username = (v.text(input.username, "Username", { max: 80 }) || email).toLowerCase();
+  // The email is only needed when it is also the username.
+  const givenUsername = v.text(input.username, "Username", { max: 80 });
+  const email = v.email(input.email, "Email", { required: !givenUsername });
+  const username = (givenUsername || email).toLowerCase();
   const password = temporaryPassword();
 
   const user = await withTransaction(async (client) => {

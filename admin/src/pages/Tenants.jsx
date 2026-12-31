@@ -165,7 +165,7 @@ function DemoTenantDialog({ onClose, onDone }) {
               Creates a Premium tenant that runs for 30 days, with the lender's admin login. Nothing is shared with other lenders.
             </p>
             <div className="sm:col-span-2">
-              <Field label="Lender name" id="d-name" hint="“(Demo)” is added to the name.">
+              <Field label="Lender name" id="d-name" hint="This is also their username. “(Demo)” is added to the tenant name only.">
                 <input id="d-name" required value={form.name} onChange={set('name')} className={inputClass} placeholder="e.g. Sri Murugan Finance" />
               </Field>
             </div>
@@ -176,8 +176,8 @@ function DemoTenantDialog({ onClose, onDone }) {
               <input id="d-phone" type="tel" inputMode="tel" value={form.phone} onChange={set('phone')} className={inputClass} placeholder="10-digit mobile" />
             </Field>
             <div className="sm:col-span-2">
-              <Field label="Email (their username)" id="d-email">
-                <input id="d-email" type="email" required value={form.email} onChange={set('email')} className={inputClass} />
+              <Field label="Email (optional)" id="d-email">
+                <input id="d-email" type="email" value={form.email} onChange={set('email')} className={inputClass} />
               </Field>
             </div>
             <Field label="Product" id="d-product">

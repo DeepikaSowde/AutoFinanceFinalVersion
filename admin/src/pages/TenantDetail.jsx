@@ -113,7 +113,7 @@ function AdminUserCard({ tenant, onChanged }) {
           <>
             <dl className="space-y-3 text-sm">
               <div><dt className="text-slate-500">Name</dt><dd className="font-medium text-slate-900">{admin.name}</dd></div>
-              <div><dt className="text-slate-500">Sign-in (email)</dt><dd className="break-words font-medium text-slate-900">{admin.username}</dd></div>
+              <div><dt className="text-slate-500">Username</dt><dd className="break-words font-medium text-slate-900">{admin.username}</dd></div>
             </dl>
             <p className="text-xs text-slate-500">{tenant.userCount} user{tenant.userCount === 1 ? '' : 's'} in this lender's account.</p>
             <Button variant="secondary" onClick={reset} busy={busy}>

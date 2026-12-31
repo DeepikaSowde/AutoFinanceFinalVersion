@@ -140,11 +140,21 @@ const seedSampleData = async (collector) => {
 
 /* ---------- the demo tenant ---------- */
 
+// The demo's sign-in name: the lender's name, with a number after it when
+// another account already uses it. Sign-in ignores capital letters.
+const usernameFromName = async (name) => {
+  const base = name.replace(/\(\s*demo\s*\)/gi, " ").replace(/\s+/g, " ").trim().toLowerCase().slice(0, 70).trim() || "demo";
+  for (let n = 1; ; n += 1) {
+    const candidate = n === 1 ? base : `${base} ${n}`;
+    if (!(await query("SELECT 1 FROM users WHERE lower(username) = $1", [candidate])).rows.length) return candidate;
+  }
+};
+
 export const createDemoTenant = async (input, actor) => {
   const name = v.text(input.name, "Lender name", { required: true, max: 180 });
   const ownerName = v.text(input.ownerName, "Owner name");
   const phone = v.phone(input.phone);
-  const email = v.email(input.email, "Email", { required: true });
+  const email = v.email(input.email);
   const product = input.product ? v.oneOf(input.product, "Product", v.PRODUCTS) : "auto_finance";
   const withSampleData = input.withSampleData !== false && product === "auto_finance";
 
@@ -161,9 +171,9 @@ export const createDemoTenant = async (input, actor) => {
   const demoName = /\bdemo\b/i.test(name) ? name : `${name} (Demo)`;
 
   const tenant = await createTenant({ name: demoName, ownerName, phone, email, product, planId: plan.id, validUntil }, actor);
-  // username: optional (the public demo page passes one when the email is
-  // already someone's username); defaults to the email.
-  const admin = await createTenantAdmin(tenant.id, { name: ownerName || name, email, username: input.username }, actor);
+  // The public demo page passes the lead's email as the username; from the
+  // super admin the username is the lender's name.
+  const admin = await createTenantAdmin(tenant.id, { name: ownerName || name, email, username: input.username || (await usernameFromName(name)) }, actor);
 
   let sampleData = { created: false };
   if (withSampleData) {
