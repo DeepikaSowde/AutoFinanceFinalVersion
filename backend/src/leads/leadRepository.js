@@ -97,6 +97,7 @@ const mapLead = (row) => ({
   status: row.status,
   emailVerified: Boolean(row.email_verified_at),
   emailVerifiedAt: iso(row.email_verified_at),
+  callbackOnly: row.callback_only,
   demo: {
     created: Boolean(row.tenant_id),
     tenantId: row.tenant_id,
@@ -218,7 +219,8 @@ export const submitDemoRequest = async (input, { ip } = {}) => {
   const utm = cleanUtm(input.utm);
   const source = normaliseSource(input.source, utm);
   const details = cleanDetails(input.details);
-  const hasDetails = Object.keys(details).length > 0;
+  // The nidhipay.app form only asks for a call: no verification email is sent.
+  const callback = input.callback === true;
 
   const existing = (
     await query("SELECT * FROM demo_requests WHERE lower(email) = $1 ORDER BY id DESC LIMIT 1", [email])
@@ -229,12 +231,13 @@ export const submitDemoRequest = async (input, { ip } = {}) => {
     await query(
       `UPDATE demo_requests
           SET details = CASE WHEN $2::jsonb = '{}'::jsonb THEN details ELSE $2::jsonb END,
+              callback_only = callback_only OR $3,
               last_submitted_at = now(), submit_count = submit_count + 1, updated_at = now()
         WHERE id = $1`,
-      [existing.id, JSON.stringify(details)]
+      [existing.id, JSON.stringify(details), callback]
     );
     await addEvent(existing.id, "resubmitted", `Filled the demo form again (${name}, ${company}, ${phone}, ${city}).`);
-    return { status: "already_verified", email };
+    return { status: callback ? "received" : "already_verified", email };
   }
 
   let lead;
@@ -244,24 +247,28 @@ export const submitDemoRequest = async (input, { ip } = {}) => {
         `UPDATE demo_requests
             SET name = $2, company = $3, mobile = $4, city = $5, vehicle_types = $6,
                 details = CASE WHEN $7::jsonb = '{}'::jsonb THEN details ELSE $7::jsonb END,
+                callback_only = callback_only OR $8,
                 last_submitted_at = now(), submit_count = submit_count + 1, updated_at = now()
           WHERE id = $1 RETURNING *`,
-        [existing.id, name, company, phone, city, vehicleTypes, JSON.stringify(details)]
+        [existing.id, name, company, phone, city, vehicleTypes, JSON.stringify(details), callback]
       )
     ).rows[0];
     await addEvent(lead.id, "resubmitted", `Filled the demo form again (${name}, ${company}, ${phone}, ${city}).`);
+    if (callback) return { status: "received", email };
     const recentlySent = existing.verify_sent_at && Date.now() - new Date(existing.verify_sent_at).getTime() < RESEND_COOLDOWN_SECONDS * 1000;
     if (recentlySent || existing.verify_send_count >= MAX_VERIFY_EMAILS) return { status: "sent", email };
   } else {
     lead = (
       await query(
-        `INSERT INTO demo_requests (name, company, mobile, email, city, vehicle_types, source, utm, ip, details)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
-        [name, company, phone, email, city, vehicleTypes, source, JSON.stringify(utm), ip || null, JSON.stringify(details)]
+        `INSERT INTO demo_requests (name, company, mobile, email, city, vehicle_types, source, utm, ip, details, callback_only)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+        [name, company, phone, email, city, vehicleTypes, source, JSON.stringify(utm), ip || null, JSON.stringify(details), callback]
       )
     ).rows[0];
     await addEvent(lead.id, "created", `Demo form filled (${STATUS_SOURCE_LABEL[source]}).`);
   }
+
+  if (callback) return { status: "received", email };
 
   const sent = await issueVerification(lead);
   return { status: sent ? "sent" : "email_failed", email };

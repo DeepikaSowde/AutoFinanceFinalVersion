@@ -226,7 +226,7 @@ function LeadDrawer({ id, me, team, onClose, onSaved }) {
               <b>+91 {lead.mobile.replace(/(\d{5})(\d{5})/, '$1 $2')}</b>
               <span>Email</span>
               <b>
-                {lead.email} {lead.emailVerified ? '✅' : <span style={{ color: 'var(--or)', fontWeight: 600 }}>(not verified)</span>}
+                {lead.email} {lead.emailVerified ? '✅' : lead.callbackOnly ? null : <span style={{ color: 'var(--or)', fontWeight: 600 }}>(not verified)</span>}
               </b>
               <span>Finances</span>
               <b>{lead.vehicleTypes.length ? lead.vehicleTypes.map((v) => VEHICLE_LABEL[v] || v).join(', ') : '—'}</b>
@@ -250,7 +250,9 @@ function LeadDrawer({ id, me, team, onClose, onSaved }) {
                   ? `${lead.demo.username} · ends ${new Date(lead.demo.validUntil).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`
                   : lead.emailVerified
                     ? 'Not created'
-                    : 'After email is verified'}
+                    : lead.callbackOnly
+                      ? 'Not given yet'
+                      : 'After email is verified'}
               </b>
               {lead.utm.utm_campaign && (
                 <>
@@ -270,7 +272,7 @@ function LeadDrawer({ id, me, team, onClose, onSaved }) {
                 </button>
               </div>
             )}
-            {!lead.emailVerified && (
+            {!lead.emailVerified && !lead.callbackOnly && (
               <div className="np-warn">
                 The client has not clicked the email link yet.{' '}
                 <button type="button" className="np-btn sm o" style={{ marginTop: 6 }} disabled={busy} onClick={() => run(() => resendForLead(id), 'Verification email sent again.')}>
@@ -578,7 +580,7 @@ function LeadsPage({ mode, me, team, reloadCounts }) {
                     {lead.submitCount > 1 && <span className="np-newtag">Filled {lead.submitCount} times</span>}
                   </td>
                   <td className="c-st">
-                    {lead.emailVerified ? (
+                    {lead.emailVerified || lead.callbackOnly ? (
                       <span className={`np-st dot st-${lead.status}`}>{STATUS_LABEL[lead.status]}</span>
                     ) : (
                       <span className="np-st st-pend">Email not verified</span>
