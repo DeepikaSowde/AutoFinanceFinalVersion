@@ -347,7 +347,7 @@ function LeadsPage({ mode, me, team, reloadCounts }) {
     source: '',
     assigned: params.get('assigned') || '',
     verified: '',
-    period: mode === 'due' || params.get('assigned') ? '' : 'month',
+    period: mode === 'due' || params.get('assigned') ? '' : '30days',
   }))
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -524,6 +524,7 @@ function LeadsPage({ mode, me, team, reloadCounts }) {
           <select className="np-input" value={filters.period} onChange={setFilter('period')} aria-label="Period">
             <option value="today">Today</option>
             <option value="week">Last 7 days</option>
+            <option value="30days">Last 30 days</option>
             <option value="month">This month</option>
             <option value="">All time</option>
           </select>
@@ -572,8 +573,9 @@ function LeadsPage({ mode, me, team, reloadCounts }) {
                     <span className={`np-src src-${lead.source}`}>{SOURCE_LABEL[lead.source]}</span>
                   </td>
                   <td className="c-date">
-                    <div className="np-ico-line"><Icon name="calendar" size={14} />{fmtDate(lead.createdAt)}</div>
-                    <div className="s np-indent">{fmtTime(lead.createdAt)}</div>
+                    <div className="np-ico-line"><Icon name="calendar" size={14} />{fmtDate(lead.lastSubmittedAt)}</div>
+                    <div className="s np-indent">{fmtTime(lead.lastSubmittedAt)}</div>
+                    {lead.submitCount > 1 && <span className="np-newtag">Filled {lead.submitCount} times</span>}
                   </td>
                   <td className="c-st">
                     {lead.emailVerified ? (

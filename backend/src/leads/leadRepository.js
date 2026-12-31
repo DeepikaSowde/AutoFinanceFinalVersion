@@ -109,6 +109,8 @@ const mapLead = (row) => ({
   assignedTo: row.assigned_to ? { id: row.assigned_to, name: row.assigned_name } : null,
   nextFollowUp: iso(row.next_follow_up),
   createdAt: iso(row.created_at),
+  lastSubmittedAt: iso(row.last_submitted_at),
+  submitCount: row.submit_count,
   updatedAt: iso(row.updated_at),
 });
 
@@ -223,8 +225,15 @@ export const submitDemoRequest = async (input, { ip } = {}) => {
   ).rows[0];
 
   if (existing?.email_verified_at) {
-    if (hasDetails) await query("UPDATE demo_requests SET details = $2, updated_at = now() WHERE id = $1", [existing.id, JSON.stringify(details)]);
-    await addEvent(existing.id, "resubmitted", `Filled the demo form again (${company}, ${phone}).`);
+    // The verified name and number stay; what was typed this time is in the history.
+    await query(
+      `UPDATE demo_requests
+          SET details = CASE WHEN $2::jsonb = '{}'::jsonb THEN details ELSE $2::jsonb END,
+              last_submitted_at = now(), submit_count = submit_count + 1, updated_at = now()
+        WHERE id = $1`,
+      [existing.id, JSON.stringify(details)]
+    );
+    await addEvent(existing.id, "resubmitted", `Filled the demo form again (${name}, ${company}, ${phone}, ${city}).`);
     return { status: "already_verified", email };
   }
 
@@ -234,11 +243,13 @@ export const submitDemoRequest = async (input, { ip } = {}) => {
       await query(
         `UPDATE demo_requests
             SET name = $2, company = $3, mobile = $4, city = $5, vehicle_types = $6,
-                details = CASE WHEN $7::jsonb = '{}'::jsonb THEN details ELSE $7::jsonb END, updated_at = now()
+                details = CASE WHEN $7::jsonb = '{}'::jsonb THEN details ELSE $7::jsonb END,
+                last_submitted_at = now(), submit_count = submit_count + 1, updated_at = now()
           WHERE id = $1 RETURNING *`,
         [existing.id, name, company, phone, city, vehicleTypes, JSON.stringify(details)]
       )
     ).rows[0];
+    await addEvent(lead.id, "resubmitted", `Filled the demo form again (${name}, ${company}, ${phone}, ${city}).`);
     const recentlySent = existing.verify_sent_at && Date.now() - new Date(existing.verify_sent_at).getTime() < RESEND_COOLDOWN_SECONDS * 1000;
     if (recentlySent || existing.verify_send_count >= MAX_VERIFY_EMAILS) return { status: "sent", email };
   } else {
@@ -391,9 +402,11 @@ const buildFilters = (filters, me) => {
     where.push(`demo_requests.next_follow_up IS NOT NULL AND ${IST_DATE("demo_requests.next_follow_up")} <= ${IST_TODAY}`);
     where.push("demo_requests.status NOT IN ('won', 'lost')");
   }
-  if (filters.period === "today") where.push(`${IST_DATE("demo_requests.created_at")} = ${IST_TODAY}`);
-  if (filters.period === "week") where.push(`${IST_DATE("demo_requests.created_at")} > ${IST_TODAY} - 7`);
-  if (filters.period === "month") where.push(`${IST_DATE("demo_requests.created_at")} >= ${IST_MONTH_START}`);
+  // By the latest time the form was filled, so a lead who comes back is seen.
+  if (filters.period === "today") where.push(`${IST_DATE("demo_requests.last_submitted_at")} = ${IST_TODAY}`);
+  if (filters.period === "week") where.push(`${IST_DATE("demo_requests.last_submitted_at")} > ${IST_TODAY} - 7`);
+  if (filters.period === "30days") where.push(`${IST_DATE("demo_requests.last_submitted_at")} > ${IST_TODAY} - 30`);
+  if (filters.period === "month") where.push(`${IST_DATE("demo_requests.last_submitted_at")} >= ${IST_MONTH_START}`);
 
   return { where: where.length ? `WHERE ${where.join(" AND ")}` : "", params };
 };
@@ -406,7 +419,7 @@ export const listLeads = async (filters = {}, me) => {
   const total = (await query(`SELECT COUNT(*)::int AS n FROM demo_requests ${where}`, params)).rows[0].n;
   // Follow-ups due first in the "due" view; otherwise newest first.
   const order =
-    filters.due === "today" ? "demo_requests.next_follow_up ASC" : "demo_requests.created_at DESC, demo_requests.id DESC";
+    filters.due === "today" ? "demo_requests.next_follow_up ASC" : "demo_requests.last_submitted_at DESC, demo_requests.id DESC";
   const rows = (
     await query(`${LEAD_SELECT} ${where} ORDER BY ${order} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`, [
       ...params,
@@ -635,8 +648,8 @@ const csvCell = (value) => {
 
 export const exportLeadsCsv = async (filters, me) => {
   const { where, params } = buildFilters(filters, me);
-  const rows = (await query(`${LEAD_SELECT} ${where} ORDER BY demo_requests.created_at DESC LIMIT 10000`, params)).rows.map(mapLead);
-  const header = ["Lead", "Date", "Name", "Company", "Mobile", "Email", "City", "Vehicles", "Source", "Campaign", "Email verified", "Demo login", "Demo valid till", "Status", "Assigned to", "Next follow-up", "Preferred date", "Preferred time", "Business type", "Manages now with", "Heard about us", "Message"];
+  const rows = (await query(`${LEAD_SELECT} ${where} ORDER BY demo_requests.last_submitted_at DESC LIMIT 10000`, params)).rows.map(mapLead);
+  const header = ["Lead", "Date", "Name", "Company", "Mobile", "Email", "City", "Vehicles", "Source", "Campaign", "Email verified", "Demo login", "Demo valid till", "Status", "Assigned to", "Next follow-up", "Preferred date", "Preferred time", "Business type", "Manages now with", "Heard about us", "Message", "Last filled", "Times filled"];
   const lines = rows.map((l) =>
     [
       l.code,
@@ -661,6 +674,8 @@ export const exportLeadsCsv = async (filters, me) => {
       l.details.currentManagement,
       l.details.hearAbout,
       l.details.message,
+      fmtIst(l.lastSubmittedAt),
+      l.submitCount,
     ]
       .map(csvCell)
       .join(",")
