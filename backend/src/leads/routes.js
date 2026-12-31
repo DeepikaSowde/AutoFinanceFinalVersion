@@ -66,12 +66,13 @@ salesRouter.post(
   "/auth/login",
   loginRateLimit,
   asyncHandler(async (req, res) => {
-    const email = v.email(req.body?.email, "Email", { required: true });
+    // A username (such as "sales") or an email.
+    const email = v.text(req.body?.email, "Username or email", { required: true, max: 254 });
     const password = v.text(req.body?.password, "Password", { required: true, max: 200 });
     const session = await loginSalesUser(email, password);
     if (!session) {
       recordLoginFailure(req);
-      return res.status(401).json({ error: "Invalid email or password." });
+      return res.status(401).json({ error: "Invalid username or password." });
     }
     recordLoginSuccess(req);
     res.json(session);

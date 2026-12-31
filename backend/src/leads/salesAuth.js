@@ -97,7 +97,8 @@ export const seedSalesManager = async ({ log = console.log } = {}) => {
 
   if (!email || !password) return { created: false };
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("SALES_ADMIN_EMAIL is not a valid email address.");
+  // An email, or a plain username such as "sales".
+  if (!/^([^\s@]+@[^\s@]+\.[^\s@]+|[a-z0-9._-]{3,60})$/.test(email)) throw new Error("SALES_ADMIN_EMAIL must be an email address or a username.");
   if (password.length < MIN_PASSWORD_LENGTH) {
     throw new Error(`SALES_ADMIN_PASSWORD must be at least ${MIN_PASSWORD_LENGTH} characters.`);
   }

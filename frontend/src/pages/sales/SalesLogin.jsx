@@ -51,8 +51,8 @@ export default function SalesLogin() {
         <div className="rule">Demo leads for the YazhSey sales team</div>
 
         <label className="np-neo-in">
-          <Icon name="mail" size={22} />
-          <input type="email" autoComplete="username" placeholder="Email ID" aria-label="Email ID" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Icon name="users" size={22} />
+          <input type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Username or Email" aria-label="Username or Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
         <label className="np-neo-in">
           <Icon name="lock" size={22} />
