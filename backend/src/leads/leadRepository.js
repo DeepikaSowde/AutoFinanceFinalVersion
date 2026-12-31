@@ -64,6 +64,20 @@ const cleanUtm = (utm) => {
   return out;
 };
 
+// Extra answers from the nidhipay.app form. All optional: other forms don't send them.
+const DETAIL_LIMITS = { preferredTime: 60, currentManagement: 80, businessType: 80, hearAbout: 80, message: 2000 };
+
+const cleanDetails = (details) => {
+  const out = {};
+  if (!details || typeof details !== "object") return out;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(details.preferredDate || ""))) out.preferredDate = details.preferredDate;
+  for (const [key, max] of Object.entries(DETAIL_LIMITS)) {
+    const value = typeof details[key] === "string" ? details[key].trim().slice(0, max) : "";
+    if (value) out[key] = value;
+  }
+  return out;
+};
+
 /* ---------- mapping ---------- */
 
 const iso = (value) => (value ? new Date(value).toISOString() : null);
@@ -77,6 +91,7 @@ const mapLead = (row) => ({
   email: row.email,
   city: row.city,
   vehicleTypes: row.vehicle_types || [],
+  details: row.details || {},
   source: row.source,
   utm: row.utm || {},
   status: row.status,
@@ -200,12 +215,15 @@ export const submitDemoRequest = async (input, { ip } = {}) => {
   if (input.consent !== true) throw v.badRequest("Please agree to be contacted about your demo.");
   const utm = cleanUtm(input.utm);
   const source = normaliseSource(input.source, utm);
+  const details = cleanDetails(input.details);
+  const hasDetails = Object.keys(details).length > 0;
 
   const existing = (
     await query("SELECT * FROM demo_requests WHERE lower(email) = $1 ORDER BY id DESC LIMIT 1", [email])
   ).rows[0];
 
   if (existing?.email_verified_at) {
+    if (hasDetails) await query("UPDATE demo_requests SET details = $2, updated_at = now() WHERE id = $1", [existing.id, JSON.stringify(details)]);
     await addEvent(existing.id, "resubmitted", `Filled the demo form again (${company}, ${phone}).`);
     return { status: "already_verified", email };
   }
@@ -215,9 +233,10 @@ export const submitDemoRequest = async (input, { ip } = {}) => {
     lead = (
       await query(
         `UPDATE demo_requests
-            SET name = $2, company = $3, mobile = $4, city = $5, vehicle_types = $6, updated_at = now()
+            SET name = $2, company = $3, mobile = $4, city = $5, vehicle_types = $6,
+                details = CASE WHEN $7::jsonb = '{}'::jsonb THEN details ELSE $7::jsonb END, updated_at = now()
           WHERE id = $1 RETURNING *`,
-        [existing.id, name, company, phone, city, vehicleTypes]
+        [existing.id, name, company, phone, city, vehicleTypes, JSON.stringify(details)]
       )
     ).rows[0];
     const recentlySent = existing.verify_sent_at && Date.now() - new Date(existing.verify_sent_at).getTime() < RESEND_COOLDOWN_SECONDS * 1000;
@@ -225,9 +244,9 @@ export const submitDemoRequest = async (input, { ip } = {}) => {
   } else {
     lead = (
       await query(
-        `INSERT INTO demo_requests (name, company, mobile, email, city, vehicle_types, source, utm, ip)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
-        [name, company, phone, email, city, vehicleTypes, source, JSON.stringify(utm), ip || null]
+        `INSERT INTO demo_requests (name, company, mobile, email, city, vehicle_types, source, utm, ip, details)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+        [name, company, phone, email, city, vehicleTypes, source, JSON.stringify(utm), ip || null, JSON.stringify(details)]
       )
     ).rows[0];
     await addEvent(lead.id, "created", `Demo form filled (${STATUS_SOURCE_LABEL[source]}).`);
@@ -617,7 +636,7 @@ const csvCell = (value) => {
 export const exportLeadsCsv = async (filters, me) => {
   const { where, params } = buildFilters(filters, me);
   const rows = (await query(`${LEAD_SELECT} ${where} ORDER BY demo_requests.created_at DESC LIMIT 10000`, params)).rows.map(mapLead);
-  const header = ["Lead", "Date", "Name", "Company", "Mobile", "Email", "City", "Vehicles", "Source", "Campaign", "Email verified", "Demo login", "Demo valid till", "Status", "Assigned to", "Next follow-up"];
+  const header = ["Lead", "Date", "Name", "Company", "Mobile", "Email", "City", "Vehicles", "Source", "Campaign", "Email verified", "Demo login", "Demo valid till", "Status", "Assigned to", "Next follow-up", "Preferred date", "Preferred time", "Business type", "Manages now with", "Heard about us", "Message"];
   const lines = rows.map((l) =>
     [
       l.code,
@@ -636,6 +655,12 @@ export const exportLeadsCsv = async (filters, me) => {
       STATUS_LABELS[l.status],
       l.assignedTo?.name || "",
       l.nextFollowUp ? fmtIst(l.nextFollowUp) : "",
+      l.details.preferredDate,
+      l.details.preferredTime,
+      l.details.businessType,
+      l.details.currentManagement,
+      l.details.hearAbout,
+      l.details.message,
     ]
       .map(csvCell)
       .join(",")

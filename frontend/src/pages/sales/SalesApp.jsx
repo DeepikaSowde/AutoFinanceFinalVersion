@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom'
 import '../demo/demo.css'
 import {
@@ -61,6 +61,16 @@ export const STATUSES = [
 const STATUS_LABEL = Object.fromEntries(STATUSES)
 const SOURCE_LABEL = { facebook: 'Facebook', google: 'Google', direct: 'Direct', other: 'Other' }
 const VEHICLE_LABEL = { two_wheeler: 'Two wheeler', three_wheeler: 'Three wheeler', four_wheeler: 'Car', commercial: 'Commercial' }
+
+// Extra answers from the nidhipay.app form (older leads have none).
+const DETAIL_ROWS = [
+  ['businessType', 'Business type'],
+  ['currentManagement', 'Manages now with'],
+  ['hearAbout', 'Heard about us'],
+  ['message', 'Message'],
+]
+const fmtPreferredDate = (ymd) =>
+  ymd ? new Date(`${ymd}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }) : ''
 
 const initials = (name = '') =>
   name
@@ -220,6 +230,20 @@ function LeadDrawer({ id, me, team, onClose, onSaved }) {
               </b>
               <span>Finances</span>
               <b>{lead.vehicleTypes.length ? lead.vehicleTypes.map((v) => VEHICLE_LABEL[v] || v).join(', ') : '—'}</b>
+              {(lead.details?.preferredDate || lead.details?.preferredTime) && (
+                <>
+                  <span>Preferred demo</span>
+                  <b>{[fmtPreferredDate(lead.details.preferredDate), lead.details.preferredTime].filter(Boolean).join(', ')}</b>
+                </>
+              )}
+              {DETAIL_ROWS.map(([key, label]) =>
+                lead.details?.[key] ? (
+                  <Fragment key={key}>
+                    <span>{label}</span>
+                    <b style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{lead.details[key]}</b>
+                  </Fragment>
+                ) : null
+              )}
               <span>Demo login</span>
               <b>
                 {lead.demo.created
